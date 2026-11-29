@@ -1,4 +1,3 @@
-
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
@@ -1048,7 +1047,6 @@ export default function Entrenamiento() {
             ? <CheckCircle2 className="w-4 h-4 shrink-0" />
             : <Activity className="w-4 h-4 shrink-0" />
           }
-
           <span>{mensaje.texto}</span>
 
           <button
@@ -1373,22 +1371,17 @@ export default function Entrenamiento() {
             </p>
           </section>
 
-        </div>
-      )}
+          {/* MIS RUTINAS */}
 
-      {/* =================================================
-          PESTAÑA: REGISTRAR
-      ================================================= */}
-
-      {pestana === 'registro' && (
-        <div className="space-y-5">
-
-          {/* ACCESO A RUTINAS */}
-
-          <section className="space-y-3">
-            <h3 className="text-sm font-black uppercase tracking-wider">
-              MIS RUTINAS
-            </h3>
+          <section className="space-y-4">
+            <div>
+              <h3 className="text-sm font-black uppercase tracking-wider">
+                MIS RUTINAS
+              </h3>
+              <p className="text-[11px] text-zinc-500 mt-1">
+                Abrí tu planificación y registrá cada sesión para que se refleje en tus estadísticas.
+              </p>
+            </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {RUTINAS.map(rutina => {
@@ -1414,20 +1407,44 @@ export default function Entrenamiento() {
                       </div>
                     </div>
 
-                    <a
-                      href={rutina.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full bg-yellow-400 hover:bg-yellow-300 text-black font-black py-3.5 rounded-xl text-xs uppercase flex items-center justify-center gap-2 transition-all"
-                    >
-                      ABRIR MI RUTINA
-                      <ExternalLink className="w-4 h-4" />
-                    </a>
+                    <div className="grid grid-cols-1 gap-2">
+                      <a
+                        href={rutina.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full bg-yellow-400 hover:bg-yellow-300 text-black font-black py-3.5 rounded-xl text-xs uppercase flex items-center justify-center gap-2 transition-all"
+                      >
+                        ABRIR MI RUTINA
+                        <ExternalLink className="w-4 h-4" />
+                      </a>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTipo(rutina.id);
+                          setPestana('registro');
+                        }}
+                        className="w-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white font-black py-3.5 rounded-xl text-xs uppercase flex items-center justify-center gap-2 transition-all"
+                      >
+                        REGISTRAR ENTRENAMIENTO
+                        <Plus className="w-4 h-4" />
+                      </button>
+                    </div>
                   </article>
                 );
               })}
             </div>
           </section>
+
+        </div>
+      )}
+
+      {/* =================================================
+          PESTAÑA: REGISTRAR
+      ================================================= */}
+
+      {pestana === 'registro' && (
+        <div className="space-y-5">
 
           {/* FORMULARIO */}
 
@@ -1967,4 +1984,4 @@ export default function Entrenamiento() {
 
     </div>
   );
-}
+         }
