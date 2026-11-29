@@ -1,13 +1,11 @@
 
 import React, { useState } from 'react';
 import { supabase } from './supabaseClient';
-import Entrenamiento from './Entrenamiento';
 import {
   PackagePlus,
   Video,
   Check,
-  AlertCircle,
-  Dumbbell
+  AlertCircle
 } from 'lucide-react';
 
 export default function Admin() {
@@ -81,6 +79,7 @@ export default function Admin() {
     const depositNum =
       parseFloat(prodForm.deposit) || (priceNum / 2);
     const balanceNum = priceNum - depositNum;
+
     const sizesArray = prodForm.sizes
       .split(',')
       .map((s) => s.trim())
@@ -155,12 +154,12 @@ export default function Admin() {
         </h2>
 
         <p className="text-xs text-zinc-400">
-          Administrá tus publicaciones, productos y entrenamiento.
+          Administrá tus publicaciones y productos.
         </p>
       </div>
 
       {/* NAVEGACIÓN DEL ADMIN */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-3 pt-2">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 pt-2">
 
         <button
           type="button"
@@ -178,15 +177,6 @@ export default function Admin() {
         >
           <PackagePlus className="w-4 h-4 shrink-0" />
           <span>Productos</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => cambiarPestana('entrenamiento')}
-          className={estiloBoton('entrenamiento')}
-        >
-          <Dumbbell className="w-4 h-4 shrink-0" />
-          <span>Entrenamiento</span>
         </button>
 
       </div>
@@ -484,13 +474,6 @@ export default function Admin() {
             {loading ? 'Cargando...' : 'Cargar Producto en León Store'}
           </button>
         </form>
-      )}
-
-      {/* PESTAÑA: ENTRENAMIENTO */}
-      {tabAdmin === 'entrenamiento' && (
-        <div className="pt-2">
-          <Entrenamiento />
-        </div>
       )}
 
     </div>
