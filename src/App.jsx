@@ -356,7 +356,8 @@ export default function App() {
                 )}
               </button>
             );
-          })}              </button>
+          })}
+                        </button>
             );
           })}
         </div>
@@ -698,7 +699,8 @@ export default function App() {
                   );
                 })}
               </div>
-            )}                  </div>
+            )}
+                              </div>
                   <button onClick={() => setCheckoutStep('catalogo')} className="text-xs text-zinc-400 hover:text-white underline">
                     Volver
                   </button>
@@ -1036,4 +1038,4 @@ export default function App() {
 
     </div>
   );
-                                       }
+                }
