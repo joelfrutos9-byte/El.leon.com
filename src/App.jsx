@@ -1,54 +1,62 @@
+
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { 
-  ShoppingBag, 
-  MessageCircle, 
-  Instagram, 
-  Tv, 
-  Video, 
-  Menu, 
-  X, 
-  ChevronRight, 
-  ShieldCheck, 
-  Send, 
-  User, 
-  LogOut, 
-  Truck, 
-  ExternalLink, 
-  Check, 
-  Youtube, 
+import {
+  ShoppingBag,
+  MessageCircle,
+  Instagram,
+  Tv,
+  Video,
+  Menu,
+  X,
+  ChevronRight,
+  ShieldCheck,
+  Send,
+  User,
+  LogOut,
+  Truck,
+  ExternalLink,
+  Check,
+  Youtube,
   Copy,
   Trash2,
   Lock
 } from 'lucide-react';
+
 import { supabase } from './supabaseClient';
 import Admin from './Admin';
 import MiEspacio from './MiEspacio';
 import AuthModal from './componentes/AuthModal';
 
-// Email único autorizado como administrador
-const ADMIN_EMAIL = "joelfrutosdiaz10@gmail.com";
+const ADMIN_EMAIL = 'joelfrutosdiaz10@gmail.com';
 
-// --- HELPERS PURAS ---
-const formatCurrency = (val) => 
-  new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(val);
+const formatCurrency = (val) =>
+  new Intl.NumberFormat('es-AR', {
+    style: 'currency',
+    currency: 'ARS',
+    maximumFractionDigits: 0
+  }).format(Number(val) || 0);
 
 const getEmbedYoutubeUrl = (url) => {
   if (!url) return null;
-  if (url.includes("youtube.com/embed/")) return url;
-  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+  if (url.includes('youtube.com/embed/')) return url;
+
+  const regExp =
+    /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
   const match = url.match(regExp);
-  return (match && match[2] && match[2].length === 11) ? `https://www.youtube.com/embed/${match[2]}` : null;
+
+  return match && match[2] && match[2].length === 11
+    ? `https://www.youtube.com/embed/${match[2]}`
+    : null;
 };
 
-// --- DATOS CONSTANTES ---
 const CONTACT_DATA = {
-  whatsappNumber: "5493425236731",
-  instagramUrl: "https://instagram.com/joelbox_",
-  youtubeUrl: "https://youtube.com/@joel.frutosok?si=wopuwS8XylpehGhn",
+  whatsappNumber: '5493425236731',
+  instagramUrl: 'https://instagram.com/joelbox_',
+  youtubeUrl: 'https://youtube.com/@joel.frutosok?si=wopuwS8XylpehGhn',
   payment: {
-    alias: "joelboxeador",
-    titular: "Joel Frutos",
-    banco: "Banco Galicia"
+    alias: 'joelboxeador',
+    titular: 'Joel Frutos',
+    banco: 'Banco Galicia'
   }
 };
 
@@ -58,32 +66,31 @@ const DEFAULT_PRODUCTS = [
     name: 'REMERA EL LEÓN — LÍNEA ORIGINAL',
     tagline: 'LA PIEL PERMANENTE DE LA MARCA',
     line: 'LÍNEA ORIGINAL',
-    colorName: 'NEGRO',
     price: 34900,
     deposit: 20000,
     balance: 14900,
     images: ['/1785149020942.png'],
     badge: 'LÍNEA PERMANENTE',
     badgeColor: 'bg-[#FFD400] text-black font-black border-[#FFD400]',
-    description: 'Corte oversize urbano cotidiano. Algodón pesado de alta resistencia. Representa la identidad viva de El León.',
+    description:
+      'Corte oversize urbano cotidiano. Algodón pesado de alta resistencia. Representa la identidad viva de El León.',
     sizes: ['S', 'M', 'L', 'XL', 'XXL']
   }
 ];
 
 export default function App() {
-  // Navegación Principal: 'inicio' | 'store' | 'contenido' | 'espacio' | 'admin'
+  // Navegación
   const [activeTab, setActiveTab] = useState('inicio');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [storeSubTab, setStoreSubTab] = useState('catalogo');
 
-  // Proceso de Checkout y Selección de Productos
+  // Tienda y preventa
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [selectedSizes, setSelectedSizes] = useState({});
   const [activeImageIndexes, setActiveImageIndexes] = useState({});
   const [checkoutStep, setCheckoutStep] = useState('catalogo');
   const [copiedAlias, setCopiedAlias] = useState(false);
 
-  // Formulario del comprador
   const [buyerForm, setBuyerForm] = useState({
     nombre: '',
     apellido: '',
@@ -92,7 +99,7 @@ export default function App() {
     localidad: 'Santo Tomé / Santa Fe'
   });
 
-  // Base de datos y Sesión
+  // Supabase y autenticación
   const [dbProducts, setDbProducts] = useState([]);
   const [dbPosts, setDbPosts] = useState([]);
   const [cargandoDb, setCargandoDb] = useState(true);
@@ -100,174 +107,293 @@ export default function App() {
   const [userRole, setUserRole] = useState('alumno');
   const [isAuthOpen, setIsAuthOpen] = useState(false);
 
-  // Carga inicial y listeners de autenticación
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      if (session) fetchUserProfile(session);
-    });
+  const isAdminUser =
+    Boolean(session) &&
+    userRole === 'profesor' &&
+    session.user?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      if (session) {
-        fetchUserProfile(session);
-      } else {
-        setUserRole('alumno');
-        setActiveTab((currentTab) => ['admin', 'espacio'].includes(currentTab) ? 'inicio' : currentTab);
-      }
-    });
+  const productsList = useMemo(
+    () => (dbProducts.length > 0 ? dbProducts : DEFAULT_PRODUCTS),
+    [dbProducts]
+  );
 
-    fetchDatabaseData();
-    return () => subscription.unsubscribe();
-  }, []);
-
-  // Validación estricta por Email
-  const fetchUserProfile = async (currentSession) => {
+  // Perfil del usuario
+  const fetchUserProfile = useCallback(async (currentSession) => {
     const userEmail = currentSession?.user?.email?.toLowerCase();
 
-    // Verificación: Solo joelfrutosdiaz10@gmail.com obtiene rol de profesor
     if (userEmail === ADMIN_EMAIL.toLowerCase()) {
       setUserRole('profesor');
-      if (new URLSearchParams(window.location.search).get('admin') === 'true') {
-        setActiveTab('admin');
-      }
     } else {
-      // Cualquier otro correo queda como 'alumno'
       setUserRole('alumno');
-      if (['admin', 'espacio'].includes(activeTab)) setActiveTab('inicio');
     }
-  };
+  }, []);
 
-  const fetchDatabaseData = async () => {
+  // Carga de publicaciones y productos
+  const fetchDatabaseData = useCallback(async () => {
     setCargandoDb(true);
+
     try {
-      const [{ data: postsData }, { data: prodsData }] = await Promise.all([
-        supabase.from('posts').select('*').order('created_at', { ascending: false }),
-        supabase.from('products').select('*').order('created_at', { ascending: false })
+      const [postsResult, productsResult] = await Promise.all([
+        supabase
+          .from('posts')
+          .select('*')
+          .order('created_at', { ascending: false }),
+
+        supabase
+          .from('products')
+          .select('*')
+          .order('created_at', { ascending: false })
       ]);
 
-      if (postsData?.length) setDbPosts(postsData);
-      if (prodsData?.length) setDbProducts(prodsData);
+      if (postsResult.error) throw postsResult.error;
+      if (productsResult.error) throw productsResult.error;
+
+      setDbPosts(postsResult.data || []);
+      setDbProducts(productsResult.data || []);
     } catch (err) {
-      console.error("Carga Supabase diferida:", err.message);
+      console.error('Error cargando datos:', err.message);
     } finally {
       setCargandoDb(false);
     }
-  };
-
-  const handleLogout = useCallback(async () => {
-    await supabase.auth.signOut();
-    setActiveTab('inicio');
   }, []);
 
-  const handleLogoClick = () => {
-    setActiveTab('inicio');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  // Sesión inicial y cambios de autenticación
+  useEffect(() => {
+    let mounted = true;
 
+    const initializeSession = async () => {
+      const { data, error } = await supabase.auth.getSession();
+
+      if (error) {
+        console.error('Error obteniendo sesión:', error.message);
+        return;
+      }
+
+      if (!mounted) return;
+
+      setSession(data.session);
+
+      if (data.session) {
+        await fetchUserProfile(data.session);
+      }
+    };
+
+    initializeSession();
+    fetchDatabaseData();
+
+    const {
+      data: { subscription }
+    } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      if (!mounted) return;
+
+      setSession(newSession);
+
+      if (newSession) {
+        fetchUserProfile(newSession);
+      } else {
+        setUserRole('alumno');
+        setActiveTab((current) =>
+          ['admin', 'espacio'].includes(current) ? 'inicio' : current
+        );
+      }
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, [fetchDatabaseData, fetchUserProfile]);
+
+  // Navegación
   const handleSelectTab = (id) => {
     if (id === 'espacio' && !session) {
       setIsAuthOpen(true);
       return;
     }
-    if (id === 'admin' && (userRole !== 'profesor' || session?.user?.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase())) {
+
+    if (id === 'admin' && !isAdminUser) {
       setIsAuthOpen(true);
       return;
     }
+
     setActiveTab(id);
     setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleLogoClick = () => {
+    setActiveTab('inicio');
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleLogout = useCallback(async () => {
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      alert('No se pudo cerrar la sesión: ' + error.message);
+      return;
+    }
+
+    setActiveTab('inicio');
+    setUserRole('alumno');
+  }, []);
+
+  // Selección de talle e imágenes
   const handleSelectSize = (productId, size) => {
-    setSelectedSizes(prev => ({ ...prev, [productId]: size }));
+    setSelectedSizes((prev) => ({
+      ...prev,
+      [productId]: size
+    }));
   };
 
   const handleSelectImageIndex = (productId, index) => {
-    setActiveImageIndexes(prev => ({ ...prev, [productId]: index }));
+    setActiveImageIndexes((prev) => ({
+      ...prev,
+      [productId]: index
+    }));
   };
 
+  // Inicio de reserva
   const handleStartReservation = (product) => {
     if (!selectedSizes[product.id]) {
       alert('Por favor elegí un talle antes de continuar con la reserva.');
       return;
     }
+
     setSelectedProduct(product);
     setCheckoutStep('formulario');
   };
 
-  const handleCopyAlias = () => {
-    navigator.clipboard.writeText(CONTACT_DATA.payment.alias);
-    setCopiedAlias(true);
-    setTimeout(() => setCopiedAlias(false), 2500);
+  const handleCopyAlias = async () => {
+    try {
+      await navigator.clipboard.writeText(CONTACT_DATA.payment.alias);
+      setCopiedAlias(true);
+      setTimeout(() => setCopiedAlias(false), 2500);
+    } catch {
+      alert('No se pudo copiar el alias.');
+    }
   };
 
+  // Eliminar producto: solo administrador autorizado
   const handleDeleteProduct = async (productId, productName) => {
-    if (userRole !== 'profesor' || session?.user?.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+    if (!isAdminUser) {
       alert('No tenés permisos para realizar esta acción.');
       return;
     }
 
-    const confirmDelete = window.confirm(`¿Estás seguro de que querés eliminar "${productName}"?`);
+    const confirmDelete = window.confirm(
+      `¿Estás seguro de que querés eliminar "${productName}"?`
+    );
+
     if (!confirmDelete) return;
 
     try {
-      const { error } = await supabase.from('products').delete().eq('id', productId);
+      const { error } = await supabase
+        .from('products')
+        .delete()
+        .eq('id', productId);
+
       if (error) throw error;
 
-      setDbProducts(prev => prev.filter(p => p.id !== productId));
+      setDbProducts((prev) => prev.filter((p) => p.id !== productId));
       alert('Producto eliminado correctamente.');
     } catch (err) {
-      console.error('Error al borrar el producto:', err.message);
+      console.error('Error al borrar producto:', err.message);
       alert('No se pudo eliminar el producto: ' + err.message);
     }
   };
 
+  // Enviar reserva por WhatsApp
   const handleSendReservationWhatsapp = (e) => {
     e.preventDefault();
+
+    if (!selectedProduct) return;
+
     const { nombre, apellido, dni, telefono, localidad } = buyerForm;
+
     if (!nombre || !apellido || !dni || !telefono) {
       alert('Por favor completá todos los datos obligatorios.');
       return;
     }
 
     const size = selectedSizes[selectedProduct.id] || 'S';
+
     const lines = [
-      "🦁 *NUEVA RESERVA PREVENTA — EL LEÓN*",
-      "",
+      '🦁 *NUEVA RESERVA PREVENTA — EL LEÓN*',
+      '',
       `👤 *Cliente:* ${nombre} ${apellido}`,
       `🪪 *DNI:* ${dni}`,
       `📱 *WhatsApp:* ${telefono}`,
       `📍 *Zona/Entrega:* ${localidad}`,
-      "",
+      '',
       `📦 *Producto:* ${selectedProduct.name}`,
       `📏 *Talle:* ${size}`,
-      `🔢 *Cantidad:* 1`,
-      "",
+      '🔢 *Cantidad:* 1',
+      '',
       `💰 *Precio Total:* ${formatCurrency(selectedProduct.price)}`,
       `💳 *Seña requerida:* ${formatCurrency(selectedProduct.deposit)}`,
       `💵 *Saldo contra entrega:* ${formatCurrency(selectedProduct.balance)}`,
-      "",
-      "🏷️ *Colección:* LÍNEA ORIGINAL",
-      "",
-      "¡Hola Joel! Te envío la reserva desde la app para que me confirmes la recepción de la seña."
+      '',
+      '🏷️ *Colección:* LÍNEA ORIGINAL',
+      '',
+      '¡Hola Joel! Te envío la reserva desde la app para que me confirmes la recepción de la seña.'
     ];
 
-    window.open(`https://wa.me/${CONTACT_DATA.whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`, '_blank');
+    const whatsappUrl = `https://wa.me/${CONTACT_DATA.whatsappNumber}?text=${encodeURIComponent(
+      lines.join('\n')
+    )}`;
+
+    window.open(whatsappUrl, '_blank');
     setCheckoutStep('transferencia');
   };
 
-  const productsList = useMemo(() => dbProducts.length > 0 ? dbProducts : DEFAULT_PRODUCTS, [dbProducts]);
-
-  const isAdminUser = session && userRole === 'profesor' && session.user?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-
-  const navTabs = useMemo(() => [
-    { id: 'inicio', label: 'EL LEÓN', sub: 'Boxeo • Entrenamiento • Camino', icon: User },
-    { id: 'store', label: 'LEÓN STORE', sub: 'Indumentaria & Preventa', icon: ShoppingBag, badge: 'PREVENTA' },
-    { id: 'contenido', label: 'SEGUÍ EL CAMINO', sub: 'Videos, Vlogs & Redes', icon: Tv },
-    ...(session ? [{ id: 'espacio', label: 'MI ESPACIO', sub: 'Entrenamiento & Progreso', icon: User }] : []),
-    ...(isAdminUser ? [{ id: 'admin', label: 'PANEL CREADOR', sub: 'Gestión & Productos', icon: ShieldCheck, badge: 'ADMIN' }] : [])
-  ], [session, isAdminUser]);
+  // Navegación principal
+  const navTabs = useMemo(
+    () => [
+      {
+        id: 'inicio',
+        label: 'EL LEÓN',
+        sub: 'Boxeo • Entrenamiento • Camino',
+        icon: User
+      },
+      {
+        id: 'store',
+        label: 'LEÓN STORE',
+        sub: 'Indumentaria & Preventa',
+        icon: ShoppingBag,
+        badge: 'PREVENTA'
+      },
+      {
+        id: 'contenido',
+        label: 'SEGUÍ EL CAMINO',
+        sub: 'Videos, Vlogs & Redes',
+        icon: Tv
+      },
+      ...(session
+        ? [
+            {
+              id: 'espacio',
+              label: 'MI ESPACIO',
+              sub: 'Entrenamiento & Progreso',
+              icon: User
+            }
+          ]
+        : []),
+      ...(isAdminUser
+        ? [
+            {
+              id: 'admin',
+              label: 'PANEL CREADOR',
+              sub: 'Gestión & Productos',
+              icon: ShieldCheck,
+              badge: 'ADMIN'
+            }
+          ]
+        : [])
+    ],
+    [session, isAdminUser]
+  );
 
   return (
     <div className="min-h-screen bg-black text-zinc-100 font-sans selection:bg-[#FFD400] selection:text-black pb-20 sm:pb-12">
@@ -276,21 +402,22 @@ export default function App() {
       <header className="sticky top-0 z-50 bg-black/95 backdrop-blur-md border-b border-zinc-800/80 px-4 py-3">
         <div className="max-w-5xl mx-auto flex justify-between items-center">
 
-          <div 
-            className="flex items-center gap-2 cursor-pointer select-none" 
+          <div
+            className="flex items-center gap-2 cursor-pointer select-none"
             onClick={handleLogoClick}
             title="El León Boxeo - Inicio"
           >
             <span className="text-xl sm:text-2xl font-black tracking-tighter text-[#FFD400] uppercase font-mono">
               EL LEÓN
             </span>
+
             <span className="text-[9px] bg-zinc-900 text-zinc-400 font-bold px-2 py-0.5 rounded border border-zinc-800 uppercase tracking-widest hidden sm:inline">
               BOXEO & ENTRENAMIENTO
             </span>
           </div>
 
           <div className="flex items-center gap-2">
-            <a 
+            <a
               href={CONTACT_DATA.instagramUrl}
               target="_blank"
               rel="noopener noreferrer"
@@ -302,12 +429,21 @@ export default function App() {
 
             {session ? (
               <div className="flex items-center gap-1.5 bg-zinc-900 border border-zinc-800 p-1 rounded-xl">
-                <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded ${
-                  isAdminUser ? 'bg-[#FFD400] text-black' : 'bg-zinc-800 text-zinc-300'
-                }`}>
+                <span
+                  className={`text-[10px] font-black uppercase px-2 py-0.5 rounded ${
+                    isAdminUser
+                      ? 'bg-[#FFD400] text-black'
+                      : 'bg-zinc-800 text-zinc-300'
+                  }`}
+                >
                   {isAdminUser ? 'Admin' : 'Usuario'}
                 </span>
-                <button onClick={handleLogout} className="p-1 text-zinc-400 hover:text-white" title="Cerrar Sesión">
+
+                <button
+                  onClick={handleLogout}
+                  className="p-1 text-zinc-400 hover:text-white"
+                  title="Cerrar Sesión"
+                >
                   <LogOut className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -322,42 +458,55 @@ export default function App() {
             )}
 
             <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
               className="flex items-center gap-1.5 bg-[#FFD400] hover:bg-yellow-400 text-black font-black px-3.5 py-1.5 rounded-xl text-xs uppercase tracking-wider transition-all"
             >
-              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              {mobileMenuOpen ? (
+                <X className="w-4 h-4" />
+              ) : (
+                <Menu className="w-4 h-4" />
+              )}
               <span className="hidden sm:inline">MENÚ</span>
             </button>
           </div>
         </div>
 
+        {/* NAVEGACIÓN DESKTOP */}
         <div className="max-w-5xl mx-auto mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-          {navTabs.map(item => {
+          {navTabs.map((item) => {
             const IconComponent = item.icon;
             const isSelected = activeTab === item.id;
+
             return (
               <button
                 key={item.id}
                 onClick={() => handleSelectTab(item.id)}
                 className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-black uppercase whitespace-nowrap transition-all border ${
-                  isSelected 
-                    ? 'bg-[#FFD400] text-black border-[#FFD400] shadow-md shadow-[#FFD400]/10' 
+                  isSelected
+                    ? 'bg-[#FFD400] text-black border-[#FFD400] shadow-md shadow-[#FFD400]/10'
                     : 'bg-zinc-900/90 text-zinc-400 border-zinc-800/90 hover:text-white hover:border-zinc-700'
                 }`}
               >
-                <IconComponent className={`w-3.5 h-3.5 ${isSelected ? 'text-black' : 'text-[#FFD400]'}`} />
+                <IconComponent
+                  className={`w-3.5 h-3.5 ${
+                    isSelected ? 'text-black' : 'text-[#FFD400]'
+                  }`}
+                />
+
                 <span>{item.label}</span>
+
                 {item.badge && (
-                  <span className={`text-[8px] px-1.5 py-0.2 rounded font-mono ${
-                    isSelected ? 'bg-black text-[#FFD400]' : 'bg-[#FFD400]/10 text-[#FFD400]'
-                  }`}>
+                  <span
+                    className={`text-[8px] px-1.5 py-0.2 rounded font-mono ${
+                      isSelected
+                        ? 'bg-black text-[#FFD400]'
+                        : 'bg-[#FFD400]/10 text-[#FFD400]'
+                    }`}
+                  >
                     {item.badge}
                   </span>
                 )}
               </button>
-            );
-          })}
-                        </button>
             );
           })}
         </div>
@@ -369,10 +518,15 @@ export default function App() {
           <div>
             <div className="flex justify-between items-center border-b border-zinc-800 pb-4 mb-6">
               <div>
-                <span className="text-xl font-black text-[#FFD400] uppercase tracking-wider block">EL LEÓN</span>
-                <span className="text-xs text-zinc-400">Boxeo • Entrenamiento • Camino</span>
+                <span className="text-xl font-black text-[#FFD400] uppercase tracking-wider block">
+                  EL LEÓN
+                </span>
+                <span className="text-xs text-zinc-400">
+                  Boxeo • Entrenamiento • Camino
+                </span>
               </div>
-              <button 
+
+              <button
                 onClick={() => setMobileMenuOpen(false)}
                 className="p-2 bg-zinc-900 border border-zinc-700 rounded-full text-zinc-300"
               >
@@ -384,27 +538,47 @@ export default function App() {
               {navTabs.map((item) => {
                 const IconComponent = item.icon;
                 const isSelected = activeTab === item.id;
+
                 return (
                   <button
                     key={item.id}
                     onClick={() => handleSelectTab(item.id)}
                     className={`flex items-center justify-between p-4 rounded-2xl text-left border transition-all ${
-                      isSelected 
-                        ? 'bg-[#FFD400] text-black border-[#FFD400] font-bold' 
+                      isSelected
+                        ? 'bg-[#FFD400] text-black border-[#FFD400] font-bold'
                         : 'bg-zinc-950 text-zinc-200 border-zinc-800 hover:border-zinc-700'
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className={`p-2.5 rounded-xl ${isSelected ? 'bg-black text-[#FFD400]' : 'bg-zinc-900 text-[#FFD400]'}`}>
+                      <div
+                        className={`p-2.5 rounded-xl ${
+                          isSelected
+                            ? 'bg-black text-[#FFD400]'
+                            : 'bg-zinc-900 text-[#FFD400]'
+                        }`}
+                      >
                         <IconComponent className="w-5 h-5" />
                       </div>
+
                       <div>
-                        <span className="block text-sm font-black uppercase leading-tight">{item.label}</span>
-                        <span className={`text-[11px] block mt-0.5 ${isSelected ? 'text-zinc-900' : 'text-zinc-400'}`}>{item.sub}</span>
+                        <span className="block text-sm font-black uppercase leading-tight">
+                          {item.label}
+                        </span>
+                        <span
+                          className={`text-[11px] block mt-0.5 ${
+                            isSelected ? 'text-zinc-900' : 'text-zinc-400'
+                          }`}
+                        >
+                          {item.sub}
+                        </span>
                       </div>
                     </div>
 
-                    <ChevronRight className={`w-4 h-4 ${isSelected ? 'text-black' : 'text-zinc-600'}`} />
+                    <ChevronRight
+                      className={`w-4 h-4 ${
+                        isSelected ? 'text-black' : 'text-zinc-600'
+                      }`}
+                    />
                   </button>
                 );
               })}
@@ -412,22 +586,30 @@ export default function App() {
           </div>
 
           <div className="pt-8 border-t border-zinc-900 text-center space-y-2">
-            <p className="text-xs text-zinc-400">Joel Frutos / Joel Díaz • @joelbox_</p>
+            <p className="text-xs text-zinc-400">
+              Joel Frutos / Joel Díaz • @joelbox_
+            </p>
           </div>
         </div>
       )}
 
       <main className="max-w-5xl mx-auto px-4 pt-6">
 
+        {/* AVISO DE ADMINISTRADOR */}
         {isAdminUser && activeTab !== 'admin' && (
           <div className="mb-6 bg-[#FFD400]/10 border border-[#FFD400]/30 p-4 rounded-2xl flex justify-between items-center gap-3">
             <div className="flex items-center gap-3">
               <ShieldCheck className="w-5 h-5 text-[#FFD400] shrink-0" />
               <div>
-                <h4 className="text-xs font-black text-[#FFD400] uppercase">Modo Creador Activado</h4>
-                <p className="text-[11px] text-zinc-400">Iniciaste sesión como joelfrutosdiaz10@gmail.com.</p>
+                <h4 className="text-xs font-black text-[#FFD400] uppercase">
+                  Modo Creador Activado
+                </h4>
+                <p className="text-[11px] text-zinc-400">
+                  Iniciaste sesión como {ADMIN_EMAIL}.
+                </p>
               </div>
             </div>
+
             <button
               onClick={() => handleSelectTab('admin')}
               className="bg-[#FFD400] hover:bg-yellow-400 text-black text-xs font-black px-3 py-1.5 rounded-xl uppercase transition-all whitespace-nowrap"
@@ -437,12 +619,16 @@ export default function App() {
           </div>
         )}
 
-        {/* 1. SECCIÓN INICIO */}
+        {/* 1. INICIO */}
         {activeTab === 'inicio' && (
           <div className="space-y-12 animate-fade-in">
             <section className="relative rounded-3xl overflow-hidden border border-zinc-800/90 bg-zinc-950 text-center p-6 sm:p-12">
               <div className="absolute inset-0 z-0">
-                <img src="/E-576.jpg" alt="Joel El León" className="w-full h-full object-cover object-center opacity-30 filter grayscale" />
+                <img
+                  src="/E-576.jpg"
+                  alt="Joel El León"
+                  className="w-full h-full object-cover object-center opacity-30 filter grayscale"
+                />
                 <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-transparent" />
               </div>
 
@@ -452,7 +638,8 @@ export default function App() {
                 </span>
 
                 <h1 className="text-3xl sm:text-5xl font-black text-white uppercase tracking-tight leading-none">
-                  BOXEO. ENTRENAMIENTO. <span className="text-[#FFD400]">CAMINO.</span>
+                  BOXEO. ENTRENAMIENTO.{' '}
+                  <span className="text-[#FFD400]">CAMINO.</span>
                 </h1>
 
                 <p className="text-zinc-300 text-xs sm:text-sm leading-relaxed max-w-lg mx-auto font-medium">
@@ -460,15 +647,15 @@ export default function App() {
                 </p>
 
                 <div className="pt-3 flex flex-wrap gap-3 justify-center">
-                  <button 
+                  <button
                     onClick={() => handleSelectTab('store')}
                     className="bg-[#FFD400] hover:bg-yellow-400 text-black font-black px-6 py-3.5 rounded-2xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#FFD400]/10"
                   >
-                    <ShoppingBag className="w-4 h-4 text-black" />
+                    <ShoppingBag className="w-4 h-4" />
                     <span>VER LEÓN STORE</span>
                   </button>
 
-                  <button 
+                  <button
                     onClick={() => handleSelectTab('contenido')}
                     className="bg-zinc-900 hover:bg-zinc-800 text-white font-bold border border-zinc-700/80 px-6 py-3.5 rounded-2xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2"
                   >
@@ -486,6 +673,7 @@ export default function App() {
                 <span className="text-[10px] font-black tracking-widest text-[#FFD400] uppercase bg-[#FFD400]/10 border border-[#FFD400]/20 px-3 py-1 rounded-full">
                   SOBRE EL PROYECTO
                 </span>
+
                 <h2 className="text-2xl sm:text-4xl font-black text-white uppercase tracking-tight">
                   ESTOY EMPEZANDO ALGO NUEVO.
                 </h2>
@@ -493,43 +681,70 @@ export default function App() {
 
               <div className="bg-black/60 border border-zinc-800/80 p-6 rounded-2xl space-y-4 text-xs sm:text-sm text-zinc-300 leading-relaxed max-w-2xl">
                 <p className="text-white font-bold text-sm sm:text-base italic">
-                  {"«No sé cómo va a salir. No sé hasta dónde puede llegar. Pero quiero intentarlo.»"}
+                  «No sé cómo va a salir. No sé hasta dónde puede llegar. Pero quiero intentarlo.»
                 </p>
+
                 <p>
-                  El León es un proyecto en construcción. Detrás de la marca no hay un personaje perfecto ni una corporación: hay un chico común que entrena todos los días, que trabaja, da clases y decidió asumir una responsabilidad extraordinaria.
+                  El León es un proyecto en construcción. Detrás de la marca no
+                  hay un personaje perfecto ni una corporación: hay un chico
+                  común que entrena todos los días, que trabaja, da clases y
+                  decidió asumir una responsabilidad extraordinaria.
                 </p>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                 <div className="bg-zinc-900/80 border border-zinc-800/80 p-4 rounded-2xl text-center space-y-1">
-                  <span className="text-2xl font-black text-[#FFD400] block font-mono">+44</span>
-                  <span className="text-[10px] text-zinc-400 font-bold uppercase block">Peleas Amateur</span>
+                  <span className="text-2xl font-black text-[#FFD400] block font-mono">
+                    +44
+                  </span>
+                  <span className="text-[10px] text-zinc-400 font-bold uppercase block">
+                    Peleas Amateur
+                  </span>
                 </div>
+
                 <div className="bg-zinc-900/80 border border-zinc-800/80 p-4 rounded-2xl text-center space-y-1">
-                  <span className="text-2xl font-black text-white block font-mono">Campeón</span>
-                  <span className="text-[10px] text-zinc-400 font-bold uppercase block">Regional y Provincial</span>
+                  <span className="text-2xl font-black text-white block font-mono">
+                    Campeón
+                  </span>
+                  <span className="text-[10px] text-zinc-400 font-bold uppercase block">
+                    Regional y Provincial
+                  </span>
                 </div>
+
                 <div className="bg-zinc-900/80 border border-zinc-800/80 p-4 rounded-2xl text-center space-y-1">
-                  <span className="text-2xl font-black text-[#FFD400] block font-mono">3er Puesto</span>
-                  <span className="text-[10px] text-zinc-400 font-bold uppercase block">Nacional</span>
+                  <span className="text-2xl font-black text-[#FFD400] block font-mono">
+                    3er Puesto
+                  </span>
+                  <span className="text-[10px] text-zinc-400 font-bold uppercase block">
+                    Nacional
+                  </span>
                 </div>
+
                 <div className="bg-zinc-900/80 border border-zinc-800/80 p-4 rounded-2xl text-center space-y-1">
-                  <span className="text-2xl font-black text-white block font-mono">Peso Gallo</span>
-                  <span className="text-[10px] text-zinc-400 font-bold uppercase block">Categoría</span>
+                  <span className="text-2xl font-black text-white block font-mono">
+                    Peso Gallo
+                  </span>
+                  <span className="text-[10px] text-zinc-400 font-bold uppercase block">
+                    Categoría
+                  </span>
                 </div>
               </div>
             </section>
           </div>
         )}
 
-        {/* 2. SECCIÓN LEÓN STORE */}
+        {/* 2. LEÓN STORE */}
         {activeTab === 'store' && (
           <div className="space-y-8 animate-fade-in">
             <div className="text-center space-y-2">
               <span className="text-xs font-bold tracking-widest text-[#FFD400] uppercase bg-[#FFD400]/10 border border-[#FFD400]/20 px-3.5 py-1 rounded-full">
                 SISTEMA DE PREVENTA OFICIAL
               </span>
-              <h2 className="text-3xl sm:text-5xl font-black text-white uppercase tracking-tight">LEÓN STORE</h2>
+
+              <h2 className="text-3xl sm:text-5xl font-black text-white uppercase tracking-tight">
+                LEÓN STORE
+              </h2>
+
               <p className="text-xs text-zinc-400 max-w-md mx-auto">
                 Trabajamos mediante PREVENTA / PRODUCCIÓN BAJO PEDIDO.
               </p>
@@ -541,12 +756,14 @@ export default function App() {
                   { id: 'catalogo', label: 'Catálogo' },
                   { id: 'como-funciona', label: '¿Cómo funciona?' },
                   { id: 'envios', label: 'Entregas' }
-                ].map(sub => (
+                ].map((sub) => (
                   <button
                     key={sub.id}
                     onClick={() => setStoreSubTab(sub.id)}
                     className={`px-3 py-1 rounded-lg font-bold uppercase transition-all ${
-                      storeSubTab === sub.id ? 'bg-[#FFD400] text-black font-black' : 'text-zinc-500 hover:text-zinc-300'
+                      storeSubTab === sub.id
+                        ? 'bg-[#FFD400] text-black font-black'
+                        : 'text-zinc-500 hover:text-zinc-300'
                     }`}
                   >
                     {sub.label}
@@ -557,7 +774,10 @@ export default function App() {
 
             {storeSubTab === 'como-funciona' && (
               <div className="bg-zinc-950 border border-zinc-800 p-6 rounded-3xl space-y-4 animate-fade-in">
-                <h3 className="text-lg font-black text-white uppercase text-center">01 AL 08 — CÓMO FUNCIONA TU RESERVA</h3>
+                <h3 className="text-lg font-black text-white uppercase text-center">
+                  01 AL 08 — CÓMO FUNCIONA TU RESERVA
+                </h3>
+
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                   {[
                     { n: '01', t: 'Elegís tu producto' },
@@ -568,10 +788,17 @@ export default function App() {
                     { n: '06', t: 'Enviás comprobante' },
                     { n: '07', t: 'Se manda a producir' },
                     { n: '08', t: 'Recibís y pagás el saldo' }
-                  ].map(step => (
-                    <div key={step.n} className="bg-zinc-900 p-3.5 rounded-xl border border-zinc-800 space-y-1">
-                      <span className="text-[#FFD400] font-mono font-black text-sm block">{step.n}</span>
-                      <span className="text-zinc-300 font-bold uppercase text-[11px] block">{step.t}</span>
+                  ].map((step) => (
+                    <div
+                      key={step.n}
+                      className="bg-zinc-900 p-3.5 rounded-xl border border-zinc-800 space-y-1"
+                    >
+                      <span className="text-[#FFD400] font-mono font-black text-sm block">
+                        {step.n}
+                      </span>
+                      <span className="text-zinc-300 font-bold uppercase text-[11px] block">
+                        {step.t}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -584,38 +811,58 @@ export default function App() {
                   <Truck className="w-5 h-5 text-[#FFD400]" />
                   ZONAS DE ENTREGA Y ENVÍOS
                 </h3>
+
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="bg-zinc-900 p-4 rounded-xl border border-zinc-800 space-y-1">
-                    <span className="text-[#FFD400] font-bold block uppercase">SANTO TOMÉ / SANTA FE</span>
-                    <p className="text-zinc-300">Entrega en persona en mano sin costo extra.</p>
+                    <span className="text-[#FFD400] font-bold block uppercase">
+                      SANTO TOMÉ / SANTA FE
+                    </span>
+                    <p className="text-zinc-300">
+                      Entrega en persona en mano sin costo extra.
+                    </p>
                   </div>
+
                   <div className="bg-zinc-900 p-4 rounded-xl border border-zinc-800 space-y-1">
-                    <span className="text-[#FFD400] font-bold block uppercase">ROSARIO</span>
-                    <p className="text-zinc-300">Posibilidad de coordinar entrega en punto acordado.</p>
+                    <span className="text-[#FFD400] font-bold block uppercase">
+                      ROSARIO
+                    </span>
+                    <p className="text-zinc-300">
+                      Posibilidad de coordinar entrega en punto acordado.
+                    </p>
                   </div>
+
                   <div className="bg-zinc-900 p-4 rounded-xl border border-zinc-800 space-y-1">
-                    <span className="text-[#FFD400] font-bold block uppercase">RESTO DEL PAÍS</span>
-                    <p className="text-zinc-300">Envío por Correo Argentino. El envío se abona aparte y depende del destino.</p>
+                    <span className="text-[#FFD400] font-bold block uppercase">
+                      RESTO DEL PAÍS
+                    </span>
+                    <p className="text-zinc-300">
+                      Envío por Correo Argentino. El envío se abona aparte y
+                      depende del destino.
+                    </p>
                   </div>
                 </div>
               </div>
             )}
 
-            {checkoutStep === 'catalogo' && (
+            {/* CATÁLOGO */}
+            {storeSubTab === 'catalogo' && checkoutStep === 'catalogo' && (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {productsList.map((p) => {
-                  const imageList = Array.isArray(p.images) && p.images.length > 0 
-                    ? p.images 
-                    : Array.isArray(p.image) && p.image.length > 0 
-                      ? p.image 
-                      : [p.image || p.images || '/1785149020942.png'];
+                  const imageList =
+                    Array.isArray(p.images) && p.images.length > 0
+                      ? p.images
+                      : Array.isArray(p.image) && p.image.length > 0
+                        ? p.image
+                        : [p.image || p.images || '/1785149020942.png'];
 
                   const currentImgIdx = activeImageIndexes[p.id] || 0;
                   const currentImg = imageList[currentImgIdx] || imageList[0];
 
                   return (
-                    <div key={p.id} className="bg-zinc-950 border border-zinc-800/90 rounded-3xl overflow-hidden p-5 flex flex-col justify-between space-y-4 hover:border-zinc-700 transition-all relative group">
-
+                    <div
+                      key={p.id}
+                      className="bg-zinc-950 border border-zinc-800/90 rounded-3xl overflow-hidden p-5 flex flex-col justify-between space-y-4 hover:border-zinc-700 transition-all relative group"
+                    >
                       {isAdminUser && (
                         <button
                           onClick={() => handleDeleteProduct(p.id, p.name)}
@@ -628,8 +875,18 @@ export default function App() {
 
                       <div className="space-y-3">
                         <div className="relative aspect-square bg-zinc-900 rounded-2xl overflow-hidden">
-                          <img src={currentImg} alt={p.name} className="w-full h-full object-cover transition-all duration-300" />
-                          <span className={`absolute top-3 left-3 text-[9px] font-black px-2.5 py-1 rounded-md border ${p.badgeColor || 'bg-[#FFD400] text-black border-[#FFD400]'}`}>
+                          <img
+                            src={currentImg}
+                            alt={p.name}
+                            className="w-full h-full object-cover transition-all duration-300"
+                          />
+
+                          <span
+                            className={`absolute top-3 left-3 text-[9px] font-black px-2.5 py-1 rounded-md border ${
+                              p.badgeColor ||
+                              'bg-[#FFD400] text-black border-[#FFD400]'
+                            }`}
+                          >
                             {p.badge || 'DISPONIBLE'}
                           </span>
                         </div>
@@ -639,52 +896,86 @@ export default function App() {
                             {imageList.map((imgUrl, idx) => (
                               <button
                                 key={idx}
-                                onClick={() => handleSelectImageIndex(p.id, idx)}
+                                onClick={() =>
+                                  handleSelectImageIndex(p.id, idx)
+                                }
                                 className={`w-10 h-10 rounded-lg overflow-hidden border-2 transition-all ${
-                                  currentImgIdx === idx ? 'border-[#FFD400] scale-105' : 'border-zinc-800 opacity-60 hover:opacity-100'
+                                  currentImgIdx === idx
+                                    ? 'border-[#FFD400] scale-105'
+                                    : 'border-zinc-800 opacity-60 hover:opacity-100'
                                 }`}
                               >
-                                <img src={imgUrl} alt={`Foto ${idx + 1}`} className="w-full h-full object-cover" />
+                                <img
+                                  src={imgUrl}
+                                  alt={`Foto ${idx + 1}`}
+                                  className="w-full h-full object-cover"
+                                />
                               </button>
                             ))}
                           </div>
                         )}
 
                         <div>
-                          <span className="text-[10px] text-zinc-500 font-bold uppercase block tracking-wider">{p.line || 'LÍNEA EL LEÓN'}</span>
-                          <h3 className="text-base font-black text-white uppercase leading-tight mt-0.5">{p.name}</h3>
-                          {p.tagline && <p className="text-xs text-zinc-400 italic mt-0.5">{p.tagline}</p>}
+                          <span className="text-[10px] text-zinc-500 font-bold uppercase block tracking-wider">
+                            {p.line || 'LÍNEA EL LEÓN'}
+                          </span>
+
+                          <h3 className="text-base font-black text-white uppercase leading-tight mt-0.5">
+                            {p.name}
+                          </h3>
+
+                          {p.tagline && (
+                            <p className="text-xs text-zinc-400 italic mt-0.5">
+                              {p.tagline}
+                            </p>
+                          )}
                         </div>
 
-                        <p className="text-xs text-zinc-300 leading-relaxed">{p.description}</p>
+                        <p className="text-xs text-zinc-300 leading-relaxed">
+                          {p.description}
+                        </p>
 
                         <div className="pt-1">
-                          <label className="text-[10px] font-bold text-zinc-400 uppercase block mb-1.5">Elegir Talle:</label>
+                          <label className="text-[10px] font-bold text-zinc-400 uppercase block mb-1.5">
+                            Elegir Talle:
+                          </label>
+
                           <div className="flex flex-wrap gap-1.5">
-                            {(p.sizes || ['S', 'M', 'L', 'XL', 'XXL']).map((sz) => (
-                              <button
-                                key={sz}
-                                onClick={() => handleSelectSize(p.id, sz)}
-                                className={`px-3 py-1 text-xs font-bold rounded-lg border transition-all ${
-                                  selectedSizes[p.id] === sz 
-                                    ? 'bg-[#FFD400] text-black border-[#FFD400] scale-105 font-black' 
-                                    : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:border-zinc-700'
-                                }`}
-                              >
-                                {sz}
-                              </button>
-                            ))}
+                            {(p.sizes || ['S', 'M', 'L', 'XL', 'XXL']).map(
+                              (sz) => (
+                                <button
+                                  key={sz}
+                                  onClick={() => handleSelectSize(p.id, sz)}
+                                  className={`px-3 py-1 text-xs font-bold rounded-lg border transition-all ${
+                                    selectedSizes[p.id] === sz
+                                      ? 'bg-[#FFD400] text-black border-[#FFD400] scale-105 font-black'
+                                      : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:border-zinc-700'
+                                  }`}
+                                >
+                                  {sz}
+                                </button>
+                              )
+                            )}
                           </div>
                         </div>
 
                         <div className="pt-3 border-t border-zinc-900 flex justify-between items-end text-xs">
                           <div>
-                            <span className="text-zinc-500 block text-[10px] uppercase font-bold">Precio Total</span>
-                            <span className="font-black text-white text-base font-mono">{formatCurrency(p.price)}</span>
+                            <span className="text-zinc-500 block text-[10px] uppercase font-bold">
+                              Precio Total
+                            </span>
+                            <span className="font-black text-white text-base font-mono">
+                              {formatCurrency(p.price)}
+                            </span>
                           </div>
+
                           <div className="text-right">
-                            <span className="text-[#FFD400] font-bold block text-[10px] uppercase">Seña Requerida</span>
-                            <span className="font-bold text-[#FFD400] text-sm font-mono">{formatCurrency(p.deposit)}</span>
+                            <span className="text-[#FFD400] font-bold block text-[10px] uppercase">
+                              Seña Requerida
+                            </span>
+                            <span className="font-bold text-[#FFD400] text-sm font-mono">
+                              {formatCurrency(p.deposit)}
+                            </span>
                           </div>
                         </div>
                       </div>
@@ -700,34 +991,67 @@ export default function App() {
                 })}
               </div>
             )}
-                              </div>
-                  <button onClick={() => setCheckoutStep('catalogo')} className="text-xs text-zinc-400 hover:text-white underline">
+
+            {/* FORMULARIO DE RESERVA */}
+            {checkoutStep === 'formulario' && selectedProduct && (
+              <div className="bg-zinc-950 border border-zinc-800 p-6 sm:p-8 rounded-3xl space-y-6 max-w-lg mx-auto animate-fade-in">
+                <div className="flex justify-between items-center">
+                  <div>
+                    <h3 className="text-xl font-black text-white uppercase">
+                      DATOS DE TU RESERVA
+                    </h3>
+                    <p className="text-xs text-zinc-400 mt-1">
+                      Completá tus datos para continuar.
+                    </p>
+                  </div>
+
+                  <button
+                    onClick={() => setCheckoutStep('catalogo')}
+                    className="text-xs text-zinc-400 hover:text-white underline"
+                  >
                     Volver
                   </button>
                 </div>
 
-                <form onSubmit={handleSendReservationWhatsapp} className="space-y-4 text-xs">
+                <form
+                  onSubmit={handleSendReservationWhatsapp}
+                  className="space-y-4 text-xs"
+                >
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-zinc-400 font-bold uppercase mb-1">Nombre *</label>
+                      <label className="block text-zinc-400 font-bold uppercase mb-1">
+                        Nombre *
+                      </label>
                       <input
                         type="text"
                         required
                         placeholder="Ej: Marcos"
                         value={buyerForm.nombre}
-                        onChange={(e) => setBuyerForm({ ...buyerForm, nombre: e.target.value })}
+                        onChange={(e) =>
+                          setBuyerForm({
+                            ...buyerForm,
+                            nombre: e.target.value
+                          })
+                        }
                         className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FFD400]"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-zinc-400 font-bold uppercase mb-1">Apellido *</label>
+                      <label className="block text-zinc-400 font-bold uppercase mb-1">
+                        Apellido *
+                      </label>
                       <input
                         type="text"
                         required
                         placeholder="Ej: Pérez"
                         value={buyerForm.apellido}
-                        onChange={(e) => setBuyerForm({ ...buyerForm, apellido: e.target.value })}
+                        onChange={(e) =>
+                          setBuyerForm({
+                            ...buyerForm,
+                            apellido: e.target.value
+                          })
+                        }
                         className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FFD400]"
                       />
                     </div>
@@ -735,63 +1059,101 @@ export default function App() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-zinc-400 font-bold uppercase mb-1">DNI *</label>
+                      <label className="block text-zinc-400 font-bold uppercase mb-1">
+                        DNI *
+                      </label>
                       <input
                         type="text"
                         required
                         placeholder="Sin puntos"
                         value={buyerForm.dni}
-                        onChange={(e) => setBuyerForm({ ...buyerForm, dni: e.target.value })}
+                        onChange={(e) =>
+                          setBuyerForm({
+                            ...buyerForm,
+                            dni: e.target.value
+                          })
+                        }
                         className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FFD400]"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-zinc-400 font-bold uppercase mb-1">WhatsApp *</label>
+                      <label className="block text-zinc-400 font-bold uppercase mb-1">
+                        WhatsApp *
+                      </label>
                       <input
                         type="text"
                         required
                         placeholder="Ej: 3421234567"
                         value={buyerForm.telefono}
-                        onChange={(e) => setBuyerForm({ ...buyerForm, telefono: e.target.value })}
+                        onChange={(e) =>
+                          setBuyerForm({
+                            ...buyerForm,
+                            telefono: e.target.value
+                          })
+                        }
                         className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FFD400]"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-zinc-400 font-bold uppercase mb-1">Zona de Entrega *</label>
+                    <label className="block text-zinc-400 font-bold uppercase mb-1">
+                      Zona de Entrega *
+                    </label>
                     <input
                       type="text"
                       required
                       placeholder="Ej: Santo Tomé / Rosario / Envíos por Correo Argentino"
                       value={buyerForm.localidad}
-                      onChange={(e) => setBuyerForm({ ...buyerForm, localidad: e.target.value })}
+                      onChange={(e) =>
+                        setBuyerForm({
+                          ...buyerForm,
+                          localidad: e.target.value
+                        })
+                      }
                       className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FFD400]"
                     />
                   </div>
 
                   <div className="bg-black p-5 rounded-2xl border border-[#FFD400]/30 space-y-2.5 mt-4">
-                    <span className="text-[#FFD400] font-black uppercase tracking-wider block text-xs">RESUMEN DE TU PREVENTA</span>
+                    <span className="text-[#FFD400] font-black uppercase tracking-wider block text-xs">
+                      RESUMEN DE TU PREVENTA
+                    </span>
+
                     <div className="flex justify-between text-zinc-300">
                       <span>Producto:</span>
-                      <span className="font-bold text-white">{selectedProduct.name}</span>
+                      <span className="font-bold text-white">
+                        {selectedProduct.name}
+                      </span>
                     </div>
+
                     <div className="flex justify-between text-zinc-300">
                       <span>Talle:</span>
-                      <span className="font-bold text-white">{selectedSizes[selectedProduct.id]}</span>
+                      <span className="font-bold text-white">
+                        {selectedSizes[selectedProduct.id]}
+                      </span>
                     </div>
+
                     <div className="flex justify-between text-zinc-300">
                       <span>Precio Total:</span>
-                      <span className="font-bold text-white font-mono">{formatCurrency(selectedProduct.price)}</span>
+                      <span className="font-bold text-white font-mono">
+                        {formatCurrency(selectedProduct.price)}
+                      </span>
                     </div>
+
                     <div className="flex justify-between text-[#FFD400] font-bold">
                       <span>Seña Requerida:</span>
-                      <span className="font-mono">{formatCurrency(selectedProduct.deposit)}</span>
+                      <span className="font-mono">
+                        {formatCurrency(selectedProduct.deposit)}
+                      </span>
                     </div>
+
                     <div className="flex justify-between text-zinc-400">
                       <span>Saldo contra entrega:</span>
-                      <span className="font-mono">{formatCurrency(selectedProduct.balance)}</span>
+                      <span className="font-mono">
+                        {formatCurrency(selectedProduct.balance)}
+                      </span>
                     </div>
                   </div>
 
@@ -799,18 +1161,25 @@ export default function App() {
                     type="submit"
                     className="w-full bg-emerald-500 hover:bg-emerald-400 text-black font-black py-4 rounded-2xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/10"
                   >
-                    <MessageCircle className="w-4 h-4 fill-black" /> RESERVAR Y ENVIAR POR WHATSAPP
+                    <MessageCircle className="w-4 h-4 fill-black" />
+                    RESERVAR Y ENVIAR POR WHATSAPP
                   </button>
                 </form>
               </div>
             )}
 
+            {/* CONFIRMACIÓN Y DATOS DE TRANSFERENCIA */}
             {checkoutStep === 'transferencia' && (
               <div className="bg-zinc-950 border border-zinc-800 p-6 sm:p-8 rounded-3xl space-y-6 max-w-lg mx-auto text-center animate-fade-in">
                 <span className="text-3xl block">🦁</span>
-                <h3 className="text-2xl font-black text-white uppercase">RESERVA INICIADA</h3>
+
+                <h3 className="text-2xl font-black text-white uppercase">
+                  RESERVA INICIADA
+                </h3>
+
                 <p className="text-xs text-zinc-300">
-                  Le enviamos los datos a Joel por WhatsApp. Transferí la seña para ingresar tu orden en el lote de producción.
+                  Le enviamos los datos a Joel por WhatsApp. Transferí la seña
+                  para ingresar tu orden en el lote de producción.
                 </p>
 
                 <div className="bg-zinc-900 border border-zinc-800 p-5 rounded-2xl text-left space-y-3.5 text-xs">
@@ -820,58 +1189,101 @@ export default function App() {
 
                   <div className="flex justify-between items-center bg-black/60 p-3 rounded-xl border border-zinc-800">
                     <div>
-                      <span className="text-zinc-500 block text-[10px] font-bold uppercase">Alias</span>
-                      <span className="font-mono font-black text-[#FFD400] text-sm">{CONTACT_DATA.payment.alias}</span>
+                      <span className="text-zinc-500 block text-[10px] font-bold uppercase">
+                        Alias
+                      </span>
+                      <span className="font-mono font-black text-[#FFD400] text-sm">
+                        {CONTACT_DATA.payment.alias}
+                      </span>
                     </div>
-                    <button 
+
+                    <button
                       onClick={handleCopyAlias}
                       className="bg-zinc-800 hover:bg-zinc-700 text-white p-2 rounded-lg transition-all flex items-center gap-1 text-[10px] font-bold uppercase"
                       title="Copiar Alias"
                     >
-                      {copiedAlias ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copiedAlias ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
                       <span>{copiedAlias ? '¡Copiado!' : 'Copiar'}</span>
                     </button>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     <div>
-                      <span className="text-zinc-500 block text-[10px] font-bold uppercase">Titular</span>
-                      <span className="font-bold text-white text-[11px] block">{CONTACT_DATA.payment.titular}</span>
+                      <span className="text-zinc-500 block text-[10px] font-bold uppercase">
+                        Titular
+                      </span>
+                      <span className="font-bold text-white text-[11px] block">
+                        {CONTACT_DATA.payment.titular}
+                      </span>
                     </div>
+
                     <div>
-                      <span className="text-zinc-500 block text-[10px] font-bold uppercase">Banco / Entidad</span>
-                      <span className="font-bold text-white text-[11px] block">{CONTACT_DATA.payment.banco}</span>
+                      <span className="text-zinc-500 block text-[10px] font-bold uppercase">
+                        Banco / Entidad
+                      </span>
+                      <span className="font-bold text-white text-[11px] block">
+                        {CONTACT_DATA.payment.banco}
+                      </span>
                     </div>
                   </div>
                 </div>
 
-                <p className="text-xs text-zinc-400">El saldo restante se abona contra entrega en mano o envío por correo.</p>
+                <p className="text-xs text-zinc-400">
+                  El saldo restante se abona contra entrega en mano o envío por
+                  correo.
+                </p>
 
                 <button
                   onClick={() => {
-                    const msg = "¡Hola Joel! Te adjunto el comprobante de pago de la seña para mi reserva.";
-                    window.open(`https://wa.me/${CONTACT_DATA.whatsappNumber}?text=${encodeURIComponent(msg)}`, '_blank');
+                    const msg =
+                      '¡Hola Joel! Te adjunto el comprobante de pago de la seña para mi reserva.';
+
+                    window.open(
+                      `https://wa.me/${CONTACT_DATA.whatsappNumber}?text=${encodeURIComponent(
+                        msg
+                      )}`,
+                      '_blank'
+                    );
                   }}
                   className="w-full bg-[#FFD400] hover:bg-yellow-400 text-black font-black py-4 rounded-2xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-[#FFD400]/10"
                 >
-                  <Send className="w-4 h-4" /> ENVIAR COMPROBANTE DE SEÑA
+                  <Send className="w-4 h-4" />
+                  ENVIAR COMPROBANTE DE SEÑA
+                </button>
+
+                <button
+                  onClick={() => {
+                    setCheckoutStep('catalogo');
+                    setSelectedProduct(null);
+                  }}
+                  className="text-xs text-zinc-400 hover:text-white underline"
+                >
+                  Volver al catálogo
                 </button>
               </div>
             )}
-
           </div>
         )}
 
-        {/* 3. SECCIÓN CONTENIDO */}
+        {/* 3. CONTENIDO */}
         {activeTab === 'contenido' && (
           <div className="space-y-8 max-w-3xl mx-auto animate-fade-in">
             <div className="text-center space-y-2">
               <span className="text-xs font-bold tracking-widest text-[#FFD400] uppercase bg-[#FFD400]/10 border border-[#FFD400]/20 px-3.5 py-1 rounded-full">
                 UNIVERSO DE CONTENIDO
               </span>
-              <h2 className="text-3xl sm:text-5xl font-black text-white uppercase tracking-tight">SEGUÍ EL CAMINO</h2>
+
+              <h2 className="text-3xl sm:text-5xl font-black text-white uppercase tracking-tight">
+                SEGUÍ EL CAMINO
+              </h2>
+
               <p className="text-xs text-zinc-400">
-                «Acá vas a encontrar todo lo que vaya pasando mientras intento construir esto.»
+                «Acá vas a encontrar todo lo que vaya pasando mientras intento
+                construir esto.»
               </p>
             </div>
 
@@ -886,11 +1298,17 @@ export default function App() {
                   <div className="p-3 bg-zinc-900 text-[#FFD400] rounded-2xl group-hover:bg-[#FFD400] group-hover:text-black transition-all">
                     <Instagram className="w-6 h-6" />
                   </div>
+
                   <div>
-                    <span className="text-sm font-black text-white uppercase block">INSTAGRAM</span>
-                    <span className="text-xs text-zinc-400 font-mono">@joelbox_</span>
+                    <span className="text-sm font-black text-white uppercase block">
+                      INSTAGRAM
+                    </span>
+                    <span className="text-xs text-zinc-400 font-mono">
+                      @joelbox_
+                    </span>
                   </div>
                 </div>
+
                 <ExternalLink className="w-4 h-4 text-zinc-600 group-hover:text-[#FFD400]" />
               </a>
 
@@ -904,11 +1322,17 @@ export default function App() {
                   <div className="p-3 bg-zinc-900 text-red-500 rounded-2xl group-hover:bg-red-500 group-hover:text-white transition-all">
                     <Youtube className="w-6 h-6" />
                   </div>
+
                   <div>
-                    <span className="text-sm font-black text-white uppercase block">YOUTUBE</span>
-                    <span className="text-xs text-zinc-400 font-mono">Desde Adentro & Vlogs</span>
+                    <span className="text-sm font-black text-white uppercase block">
+                      YOUTUBE
+                    </span>
+                    <span className="text-xs text-zinc-400 font-mono">
+                      Desde Adentro & Vlogs
+                    </span>
                   </div>
                 </div>
+
                 <ExternalLink className="w-4 h-4 text-zinc-600 group-hover:text-red-500" />
               </a>
             </div>
@@ -920,24 +1344,39 @@ export default function App() {
               </h3>
 
               {cargandoDb ? (
-                <div className="text-center text-xs text-zinc-500 py-12 font-mono">Cargando publicaciones...</div>
+                <div className="text-center text-xs text-zinc-500 py-12 font-mono">
+                  Cargando publicaciones...
+                </div>
               ) : dbPosts.length > 0 ? (
                 dbPosts.map((post) => {
                   const embedUrl = getEmbedYoutubeUrl(post.video_url);
-                  const fecha = post.created_at ? new Date(post.created_at).toLocaleDateString('es-AR', {
-                    day: 'numeric', month: 'short', year: 'numeric'
-                  }) : 'Reciente';
+
+                  const fecha = post.created_at
+                    ? new Date(post.created_at).toLocaleDateString('es-AR', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric'
+                      })
+                    : 'Reciente';
 
                   return (
-                    <article key={post.id} className="bg-zinc-950 border border-zinc-800/90 rounded-3xl overflow-hidden shadow-2xl">
+                    <article
+                      key={post.id}
+                      className="bg-zinc-950 border border-zinc-800/90 rounded-3xl overflow-hidden shadow-2xl"
+                    >
                       <div className="p-5 flex items-center justify-between border-b border-zinc-900">
                         <div className="flex items-center gap-3">
                           <div className="w-9 h-9 rounded-full bg-[#FFD400] text-black font-black flex items-center justify-center text-xs border border-black">
                             EL
                           </div>
+
                           <div>
-                            <h4 className="text-xs font-black uppercase text-white">Joel Frutos — @joelbox_</h4>
-                            <p className="text-[10px] text-zinc-500 uppercase font-mono">{fecha}</p>
+                            <h4 className="text-xs font-black uppercase text-white">
+                              Joel Frutos — @joelbox_
+                            </h4>
+                            <p className="text-[10px] text-zinc-500 uppercase font-mono">
+                              {fecha}
+                            </p>
                           </div>
                         </div>
 
@@ -960,7 +1399,10 @@ export default function App() {
                       )}
 
                       <div className="p-6 space-y-2">
-                        <h3 className="text-lg font-black uppercase text-white">{post.title}</h3>
+                        <h3 className="text-lg font-black uppercase text-white">
+                          {post.title}
+                        </h3>
+
                         {post.description && (
                           <p className="text-xs text-zinc-300 leading-relaxed whitespace-pre-line">
                             {post.description}
@@ -973,31 +1415,48 @@ export default function App() {
               ) : (
                 <div className="bg-zinc-950 border border-zinc-800 rounded-3xl p-8 text-center space-y-2">
                   <span className="text-2xl block">🎬</span>
-                  <h4 className="text-sm font-black text-white uppercase">Primeros episodios en producción</h4>
-                  <p className="text-xs text-zinc-400">Seguí a @joelbox_ en Instagram para no perderte las novedades diarias.</p>
+
+                  <h4 className="text-sm font-black text-white uppercase">
+                    Primeros episodios en producción
+                  </h4>
+
+                  <p className="text-xs text-zinc-400">
+                    Seguí a @joelbox_ en Instagram para no perderte las
+                    novedades diarias.
+                  </p>
                 </div>
               )}
             </div>
-
           </div>
         )}
 
-        {/* 4. MI ESPACIO — disponible para usuarios registrados */}
+        {/* 4. MI ESPACIO — TODOS LOS USUARIOS REGISTRADOS */}
         {activeTab === 'espacio' && (
           <div className="animate-fade-in">
             {session ? (
               <MiEspacio session={session} />
             ) : (
               <div className="bg-zinc-950 border border-zinc-800 rounded-3xl p-8 text-center max-w-md mx-auto space-y-4">
-                <h3 className="text-xl font-black text-white uppercase">INICIÁ SESIÓN</h3>
-                <p className="text-xs text-zinc-400">Necesitás una cuenta para acceder a tu espacio personal.</p>
-                <button onClick={() => setIsAuthOpen(true)} className="w-full bg-[#FFD400] text-black font-black py-3 rounded-xl text-xs uppercase">INGRESAR</button>
+                <h3 className="text-xl font-black text-white uppercase">
+                  INICIÁ SESIÓN
+                </h3>
+
+                <p className="text-xs text-zinc-400">
+                  Necesitás una cuenta para acceder a tu espacio personal.
+                </p>
+
+                <button
+                  onClick={() => setIsAuthOpen(true)}
+                  className="w-full bg-[#FFD400] text-black font-black py-3 rounded-xl text-xs uppercase"
+                >
+                  INGRESAR
+                </button>
               </div>
             )}
           </div>
         )}
 
-        {/* 5. SECCIÓN ADMIN (Protegida por email) */}
+        {/* 5. PANEL CREADOR — SOLO TU CUENTA */}
         {activeTab === 'admin' && (
           <div className="animate-fade-in">
             {isAdminUser ? (
@@ -1007,12 +1466,18 @@ export default function App() {
                 <div className="w-16 h-16 bg-red-500/10 border border-red-500/20 text-red-400 rounded-2xl flex items-center justify-center mx-auto">
                   <Lock className="w-8 h-8" />
                 </div>
+
                 <div className="space-y-2">
-                  <h3 className="text-xl font-black text-white uppercase">ACCESO RESTRINGIDO</h3>
+                  <h3 className="text-xl font-black text-white uppercase">
+                    ACCESO RESTRINGIDO
+                  </h3>
+
                   <p className="text-xs text-zinc-400">
-                    Únicamente el usuario autorizado ({ADMIN_EMAIL}) puede acceder al Panel Creador.
+                    Únicamente el usuario autorizado ({ADMIN_EMAIL}) puede
+                    acceder al Panel Creador.
                   </p>
                 </div>
+
                 <button
                   onClick={() => setIsAuthOpen(true)}
                   className="w-full bg-[#FFD400] hover:bg-yellow-400 text-black font-black py-3.5 rounded-2xl text-xs uppercase tracking-wider transition-all"
@@ -1023,19 +1488,23 @@ export default function App() {
             )}
           </div>
         )}
-
       </main>
 
+      {/* FOOTER */}
       <footer className="border-t border-zinc-900 py-8 px-4 text-center text-xs text-zinc-600 space-y-2 mt-16">
-        <p className="font-bold text-zinc-400 uppercase tracking-widest">EL LEÓN — JOEL FRUTOS (@joelbox_)</p>
-        <p className="text-[10px]">Santo Tomé / Santa Fe / Rosario, Argentina • 2026</p>
+        <p className="font-bold text-zinc-400 uppercase tracking-widest">
+          EL LEÓN — JOEL FRUTOS (@joelbox_)
+        </p>
+        <p className="text-[10px]">
+          Santo Tomé / Santa Fe / Rosario, Argentina • 2026
+        </p>
       </footer>
 
-      <AuthModal 
-        isOpen={isAuthOpen} 
-        onClose={() => setIsAuthOpen(false)} 
+      {/* AUTENTICACIÓN */}
+      <AuthModal
+        isOpen={isAuthOpen}
+        onClose={() => setIsAuthOpen(false)}
       />
-
     </div>
   );
-                }
+}
