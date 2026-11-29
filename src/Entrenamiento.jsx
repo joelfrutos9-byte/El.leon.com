@@ -1,23 +1,9 @@
+
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Activity,
-  CalendarDays,
-  CheckCircle2,
-  Clock3,
-  Dumbbell,
-  ExternalLink,
-  Flame,
-  History,
-  Loader2,
-  Plus,
-  Save,
-  Timer,
-  Trash2,
-  TrendingUp,
-  X,
-  BarChart3,
-  Target,
-  RefreshCw
+  Activity, CalendarDays, CheckCircle2, Clock3, Dumbbell,
+  ExternalLink, Flame, History, Loader2, Plus, Save, Timer,
+  Trash2, TrendingUp, X, BarChart3, Target, RefreshCw
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
 
@@ -48,24 +34,19 @@ const hoy = () => {
   return local.toISOString().slice(0, 10);
 };
 
-const fechaLocal = (fecha) => new Date(`${fecha}T12:00:00`);
+const fechaLocal = fecha => new Date(`${fecha}T12:00:00`);
 
-const formatoFecha = (fecha) => {
+const formatoFecha = fecha => {
   if (!fecha) return 'Sin fecha';
-
   return fechaLocal(fecha).toLocaleDateString('es-AR', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric'
+    day: '2-digit', month: 'short', year: 'numeric'
   });
 };
 
-const formatoCorto = (fecha) => {
-  return fechaLocal(fecha).toLocaleDateString('es-AR', {
-    day: '2-digit',
-    month: '2-digit'
+const formatoCorto = fecha =>
+  fechaLocal(fecha).toLocaleDateString('es-AR', {
+    day: '2-digit', month: '2-digit'
   });
-};
 
 const nuevoEjercicio = () => ({
   exercise_name: '',
@@ -76,7 +57,7 @@ const nuevoEjercicio = () => ({
   ]
 });
 
-const nuevoRound = (numero) => ({
+const nuevoRound = numero => ({
   round_number: numero,
   duration_seconds: '180',
   focus: 'Libre',
@@ -90,21 +71,18 @@ const clasesInput =
 const clasesLabel =
   'block text-[11px] text-zinc-400 font-bold uppercase mb-2';
 
-const obtenerLunes = (fecha) => {
+const obtenerLunes = fecha => {
   const dia = new Date(fecha);
   dia.setHours(12, 0, 0, 0);
-
   const diferencia = (dia.getDay() + 6) % 7;
   dia.setDate(dia.getDate() - diferencia);
-
   return dia;
 };
 
-const claveFecha = (fecha) => {
+const claveFecha = fecha => {
   const anio = fecha.getFullYear();
   const mes = String(fecha.getMonth() + 1).padStart(2, '0');
   const dia = String(fecha.getDate()).padStart(2, '0');
-
   return `${anio}-${mes}-${dia}`;
 };
 
@@ -156,7 +134,6 @@ function GraficoLinea({
       : izquierda + (indice / (datos.length - 1)) * (derecha - izquierda);
 
     const y = abajo - (Number(dato.valor || 0) / maximo) * (abajo - arriba);
-
     return { x, y, ...dato };
   });
 
@@ -194,7 +171,6 @@ function GraficoLinea({
           >
             {[0, 1, 2, 3].map(nivel => {
               const y = arriba + (nivel / 3) * (abajo - arriba);
-
               return (
                 <line
                   key={nivel}
@@ -302,7 +278,6 @@ function GraficoBarras({
           >
             {[0, 1, 2, 3].map(nivel => {
               const y = 24 + (nivel / 3) * (base - 24);
-
               return (
                 <line
                   key={nivel}
@@ -359,9 +334,7 @@ function GraficoBarras({
         </div>
       )}
 
-      <p className="text-[10px] text-zinc-600">
-        Unidad: {unidad}
-      </p>
+      <p className="text-[10px] text-zinc-600">Unidad: {unidad}</p>
     </article>
   );
 }
@@ -373,8 +346,6 @@ function GraficoBarras({
 export default function Entrenamiento() {
   const [usuario, setUsuario] = useState(null);
   const [sesiones, setSesiones] = useState([]);
-
-  // Mi progreso aparece primero.
   const [pestana, setPestana] = useState('progreso');
 
   const [tipo, setTipo] = useState('pesas');
@@ -391,7 +362,6 @@ export default function Entrenamiento() {
   ]);
 
   const [ejercicioSeleccionado, setEjercicioSeleccionado] = useState('');
-
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState(null);
@@ -438,7 +408,6 @@ export default function Entrenamiento() {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-
       setSesiones(data || []);
     } catch (error) {
       mostrarMensaje(
@@ -462,23 +431,19 @@ export default function Entrenamiento() {
     setEjercicios(actuales => [...actuales, nuevoEjercicio()]);
   };
 
-  const eliminarEjercicio = (indice) => {
-    setEjercicios(actuales =>
-      actuales.filter((_, i) => i !== indice)
-    );
+  const eliminarEjercicio = indice => {
+    setEjercicios(actuales => actuales.filter((_, i) => i !== indice));
   };
 
   const actualizarEjercicio = (indice, campo, valor) => {
     setEjercicios(actuales =>
       actuales.map((ejercicio, i) =>
-        i === indice
-          ? { ...ejercicio, [campo]: valor }
-          : ejercicio
+        i === indice ? { ...ejercicio, [campo]: valor } : ejercicio
       )
     );
   };
 
-  const agregarSerie = (indice) => {
+  const agregarSerie = indice => {
     setEjercicios(actuales =>
       actuales.map((ejercicio, i) =>
         i === indice
@@ -500,9 +465,7 @@ export default function Entrenamiento() {
         i === indiceEjercicio
           ? {
               ...ejercicio,
-              sets: ejercicio.sets.filter(
-                (_, j) => j !== indiceSerie
-              )
+              sets: ejercicio.sets.filter((_, j) => j !== indiceSerie)
             }
           : ejercicio
       )
@@ -542,7 +505,7 @@ export default function Entrenamiento() {
     ]);
   };
 
-  const eliminarRound = (indice) => {
+  const eliminarRound = indice => {
     setRounds(actuales =>
       actuales
         .filter((_, i) => i !== indice)
@@ -556,9 +519,7 @@ export default function Entrenamiento() {
   const actualizarRound = (indice, campo, valor) => {
     setRounds(actuales =>
       actuales.map((round, i) =>
-        i === indice
-          ? { ...round, [campo]: valor }
-          : round
+        i === indice ? { ...round, [campo]: valor } : round
       )
     );
   };
@@ -577,136 +538,143 @@ export default function Entrenamiento() {
   };
 
   // ===================================================
-  // GUARDAR ENTRENAMIENTO
+  // GUARDAR ENTRENAMIENTO - RPC SUPABASE
   // ===================================================
 
-  const guardarSesion = async (evento) => {
+  const guardarSesion = async evento => {
     evento.preventDefault();
     setMensaje(null);
 
     if (!usuario) {
-      mostrarMensaje(
-        'error',
-        'Iniciá sesión para registrar entrenamientos.'
-      );
+      mostrarMensaje('error', 'Iniciá sesión para registrar entrenamientos.');
       return;
     }
 
+    const intensidadGeneral = Number(intensidad);
+
+    if (
+      !Number.isInteger(intensidadGeneral) ||
+      intensidadGeneral < 1 ||
+      intensidadGeneral > 10
+    ) {
+      mostrarMensaje('error', 'La intensidad debe estar entre 1 y 10.');
+      return;
+    }
+
+    if (
+      duracion !== '' &&
+      (!Number.isInteger(Number(duracion)) || Number(duracion) < 0)
+    ) {
+      mostrarMensaje('error', 'La duración debe ser un número entero válido.');
+      return;
+    }
+
+    let ejerciciosValidos = [];
+    let roundsValidos = [];
+
     if (tipo === 'pesas') {
-      const validos = ejercicios.filter(
+      const ejerciciosConNombre = ejercicios.filter(
+        ejercicio => ejercicio.exercise_name.trim()
+      );
+
+      if (ejerciciosConNombre.length === 0) {
+        mostrarMensaje('error', 'Agregá al menos un ejercicio con nombre.');
+        return;
+      }
+
+      const haySeriesInvalidas = ejerciciosConNombre.some(
         ejercicio =>
-          ejercicio.exercise_name.trim() &&
-          ejercicio.sets.length > 0 &&
-          ejercicio.sets.every(
+          !ejercicio.sets.length ||
+          ejercicio.sets.some(
             serie =>
-              Number(serie.reps) > 0 &&
-              Number(serie.weight_kg) >= 0
+              !Number.isInteger(Number(serie.reps)) ||
+              Number(serie.reps) <= 0 ||
+              !Number.isFinite(Number(serie.weight_kg)) ||
+              Number(serie.weight_kg) < 0
           )
       );
 
-      if (validos.length === 0) {
+      if (haySeriesInvalidas) {
         mostrarMensaje(
           'error',
-          'Agregá al menos un ejercicio con series válidas.'
+          'Revisá las series: las repeticiones deben ser mayores que cero y el peso no puede ser negativo.'
         );
         return;
       }
+
+      ejerciciosValidos = ejerciciosConNombre.map(ejercicio => ({
+        exercise_name: ejercicio.exercise_name.trim(),
+        sets: ejercicio.sets.map(serie => ({
+          reps: Number(serie.reps),
+          weight_kg: Number(serie.weight_kg),
+          notes: null
+        }))
+      }));
     }
 
-    if (tipo === 'bolsa' && rounds.length === 0) {
-      mostrarMensaje('error', 'Agregá al menos un round.');
-      return;
+    if (tipo === 'bolsa') {
+      if (rounds.length === 0) {
+        mostrarMensaje('error', 'Agregá al menos un round.');
+        return;
+      }
+
+      const hayRoundsInvalidos = rounds.some(round => {
+        const duracionRound = Number(round.duration_seconds);
+        const intensidadRound = Number(round.intensity);
+
+        return (
+          !Number.isInteger(duracionRound) ||
+          duracionRound <= 0 ||
+          !Number.isInteger(intensidadRound) ||
+          intensidadRound < 1 ||
+          intensidadRound > 10
+        );
+      });
+
+      if (hayRoundsInvalidos) {
+        mostrarMensaje(
+          'error',
+          'Revisá los rounds: duración e intensidad deben ser válidas.'
+        );
+        return;
+      }
+
+      roundsValidos = rounds.map(round => ({
+        duration_seconds: Number(round.duration_seconds),
+        focus: round.focus || 'Libre',
+        intensity: Number(round.intensity),
+        notes: (round.notes || '').trim() || null
+      }));
     }
 
     setGuardando(true);
 
-    let sessionId = null;
-
     try {
-      const registro = {
-        user_id: usuario.id,
+      const payload = {
         session_type: tipo,
         session_date: fecha,
-        intensity: Number(intensidad),
-        duration_minutes: duracion ? Number(duracion) : null,
-        notes: notas.trim() || null
+        intensity: intensidadGeneral,
+        duration_minutes: duracion === '' ? null : Number(duracion),
+        notes: notas.trim() || null,
+        exercises: tipo === 'pesas' ? ejerciciosValidos : [],
+        rounds: tipo === 'bolsa' ? roundsValidos : []
       };
 
-      const { data: sesion, error: errorSesion } = await supabase
-        .from('training_sessions')
-        .insert(registro)
-        .select()
-        .single();
+      const { data: sessionId, error } = await supabase.rpc(
+        'save_training_session',
+        { p_payload: payload }
+      );
 
-      if (errorSesion) throw errorSesion;
+      if (error) throw error;
 
-      sessionId = sesion.id;
-
-      if (tipo === 'pesas') {
-        const ejerciciosValidos = ejercicios.filter(
-          ejercicio =>
-            ejercicio.exercise_name.trim() &&
-            ejercicio.sets.length > 0
+      if (!sessionId) {
+        throw new Error(
+          'Supabase no devolvió el identificador del entrenamiento.'
         );
-
-        const { data: ejerciciosGuardados, error: errorEjercicios } =
-          await supabase
-            .from('training_exercises')
-            .insert(
-              ejerciciosValidos.map((ejercicio, indice) => ({
-                session_id: sessionId,
-                exercise_name: ejercicio.exercise_name.trim(),
-                position: indice
-              }))
-            )
-            .select();
-
-        if (errorEjercicios) throw errorEjercicios;
-
-        const seriesParaGuardar = [];
-
-        ejerciciosGuardados.forEach((ejercicioGuardado, indice) => {
-          const ejercicioOriginal = ejerciciosValidos[indice];
-
-          ejercicioOriginal.sets.forEach((serie, numero) => {
-            seriesParaGuardar.push({
-              exercise_id: ejercicioGuardado.id,
-              set_number: numero + 1,
-              reps: Number(serie.reps),
-              weight_kg: Number(serie.weight_kg)
-            });
-          });
-        });
-
-        if (seriesParaGuardar.length > 0) {
-          const { error: errorSeries } = await supabase
-            .from('training_sets')
-            .insert(seriesParaGuardar);
-
-          if (errorSeries) throw errorSeries;
-        }
-      }
-
-      if (tipo === 'bolsa') {
-        const roundsParaGuardar = rounds.map((round, indice) => ({
-          session_id: sessionId,
-          round_number: indice + 1,
-          duration_seconds: Number(round.duration_seconds),
-          focus: round.focus,
-          intensity: Number(round.intensity),
-          notes: round.notes.trim() || null
-        }));
-
-        const { error: errorRounds } = await supabase
-          .from('training_rounds')
-          .insert(roundsParaGuardar);
-
-        if (errorRounds) throw errorRounds;
       }
 
       limpiarFormulario();
       await cargarSesiones();
-
       setPestana('progreso');
 
       mostrarMensaje(
@@ -714,13 +682,7 @@ export default function Entrenamiento() {
         '¡Entrenamiento guardado! Tus gráficos y estadísticas se actualizaron.'
       );
     } catch (error) {
-      if (sessionId) {
-        await supabase
-          .from('training_sessions')
-          .delete()
-          .eq('id', sessionId);
-      }
-
+      console.error('Error guardando entrenamiento:', error);
       mostrarMensaje(
         'error',
         error.message || 'No se pudo guardar el entrenamiento.'
@@ -740,18 +702,15 @@ export default function Entrenamiento() {
 
     const promedio = lista => {
       if (!lista.length) return '—';
-
       const total = lista.reduce(
         (suma, sesion) => suma + Number(sesion.intensity || 0),
         0
       );
-
       return (total / lista.length).toFixed(1);
     };
 
     const minutos = sesiones.reduce(
-      (suma, sesion) =>
-        suma + Number(sesion.duration_minutes || 0),
+      (suma, sesion) => suma + Number(sesion.duration_minutes || 0),
       0
     );
 
@@ -866,10 +825,7 @@ export default function Entrenamiento() {
       .forEach(sesion => {
         (sesion.training_exercises || []).forEach(ejercicio => {
           const nombre = ejercicio.exercise_name?.trim();
-
-          if (nombre) {
-            nombres.set(nombre.toLowerCase(), nombre);
-          }
+          if (nombre) nombres.set(nombre.toLowerCase(), nombre);
         });
       });
 
@@ -901,9 +857,7 @@ export default function Entrenamiento() {
     sesiones
       .filter(sesion => sesion.session_type === 'pesas')
       .slice()
-      .sort((a, b) =>
-        a.session_date.localeCompare(b.session_date)
-      )
+      .sort((a, b) => a.session_date.localeCompare(b.session_date))
       .forEach(sesion => {
         const ejercicio = (sesion.training_exercises || []).find(
           item =>
@@ -914,7 +868,6 @@ export default function Entrenamiento() {
         if (!ejercicio) return;
 
         const series = ejercicio.training_sets || [];
-
         if (!series.length) return;
 
         const mayorPeso = Math.max(
@@ -991,21 +944,17 @@ export default function Entrenamiento() {
   const tarjetaEstadistica = (Icono, valor, etiqueta) => (
     <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-4">
       <Icono className="w-5 h-5 text-yellow-400 mb-2" />
-      <p className="text-2xl font-black">
-        {valor}
-      </p>
+      <p className="text-2xl font-black">{valor}</p>
       <p className="text-[10px] text-zinc-500 uppercase font-bold">
         {etiqueta}
       </p>
     </div>
   );
 
-  const variacion = (valor) => {
+  const variacion = valor => {
     if (valor === null) return 'Sin comparación';
-
     if (valor > 0) return `+${Math.round(valor).toLocaleString('es-AR')}`;
     if (valor < 0) return `${Math.round(valor).toLocaleString('es-AR')}`;
-
     return 'Sin cambios';
   };
 
@@ -1027,11 +976,9 @@ export default function Entrenamiento() {
         <span className="text-[10px] font-black tracking-widest text-yellow-400 uppercase">
           PANEL PERSONAL · EL LEÓN
         </span>
-
         <h2 className="text-3xl font-black uppercase mt-2">
           ENTRENAMIENTO
         </h2>
-
         <p className="text-sm text-zinc-400 mt-2">
           Tu preparación, tus números y tu evolución.
         </p>
@@ -1048,7 +995,6 @@ export default function Entrenamiento() {
             : <Activity className="w-4 h-4 shrink-0" />
           }
           <span>{mensaje.texto}</span>
-
           <button
             type="button"
             onClick={() => setMensaje(null)}
@@ -1101,9 +1047,7 @@ export default function Entrenamiento() {
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h3 className="text-lg font-black uppercase">
-                  MI PROGRESO
-                </h3>
+                <h3 className="text-lg font-black uppercase">MI PROGRESO</h3>
                 <p className="text-xs text-zinc-500">
                   Resumen de toda tu actividad registrada.
                 </p>
@@ -1120,43 +1064,16 @@ export default function Entrenamiento() {
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {tarjetaEstadistica(
-                TrendingUp,
-                resumen.total,
-                'Sesiones totales'
-              )}
-
-              {tarjetaEstadistica(
-                Dumbbell,
-                resumen.pesas,
-                'Sesiones de pesas'
-              )}
-
-              {tarjetaEstadistica(
-                Timer,
-                resumen.bolsa,
-                'Sesiones de bolsa'
-              )}
-
+              {tarjetaEstadistica(TrendingUp, resumen.total, 'Sesiones totales')}
+              {tarjetaEstadistica(Dumbbell, resumen.pesas, 'Sesiones de pesas')}
+              {tarjetaEstadistica(Timer, resumen.bolsa, 'Sesiones de bolsa')}
               {tarjetaEstadistica(
                 Flame,
-                resumen.promedio === '—'
-                  ? '—'
-                  : `${resumen.promedio}/10`,
+                resumen.promedio === '—' ? '—' : `${resumen.promedio}/10`,
                 'Intensidad media'
               )}
-
-              {tarjetaEstadistica(
-                Clock3,
-                `${resumen.minutos} min`,
-                'Tiempo registrado'
-              )}
-
-              {tarjetaEstadistica(
-                Activity,
-                resumen.roundsTotales,
-                'Rounds de bolsa'
-              )}
+              {tarjetaEstadistica(Clock3, `${resumen.minutos} min`, 'Tiempo registrado')}
+              {tarjetaEstadistica(Activity, resumen.roundsTotales, 'Rounds de bolsa')}
             </div>
           </section>
 
@@ -1167,18 +1084,15 @@ export default function Entrenamiento() {
               <div className="p-3 bg-yellow-400/10 rounded-2xl text-yellow-400">
                 <Dumbbell className="w-6 h-6" />
               </div>
-
               <div>
                 <p className="text-[10px] text-zinc-500 uppercase font-bold">
                   Volumen acumulado en pesas
                 </p>
-
                 <p className="text-2xl font-black text-yellow-400">
                   {Math.round(resumen.volumen).toLocaleString('es-AR')} kg
                 </p>
               </div>
             </div>
-
             <p className="text-[10px] text-zinc-600 mt-3">
               Suma de repeticiones × carga registrada en todas las series.
             </p>
@@ -1188,10 +1102,7 @@ export default function Entrenamiento() {
 
           <section className="space-y-3">
             <div>
-              <h3 className="text-sm font-black uppercase">
-                COMPARACIÓN SEMANAL
-              </h3>
-
+              <h3 className="text-sm font-black uppercase">COMPARACIÓN SEMANAL</h3>
               <p className="text-[11px] text-zinc-500">
                 Semana actual contra la semana anterior.
               </p>
@@ -1199,9 +1110,7 @@ export default function Entrenamiento() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-4">
-                <p className="text-[10px] text-zinc-500 uppercase font-bold">
-                  Sesiones
-                </p>
+                <p className="text-[10px] text-zinc-500 uppercase font-bold">Sesiones</p>
                 <p className="text-xl font-black mt-1">
                   {variacion(comparacionSemanal.sesiones)}
                 </p>
@@ -1218,9 +1127,7 @@ export default function Entrenamiento() {
               </div>
 
               <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-4">
-                <p className="text-[10px] text-zinc-500 uppercase font-bold">
-                  Rounds
-                </p>
+                <p className="text-[10px] text-zinc-500 uppercase font-bold">Rounds</p>
                 <p className="text-xl font-black mt-1">
                   {variacion(comparacionSemanal.rounds)}
                 </p>
@@ -1235,7 +1142,6 @@ export default function Entrenamiento() {
               <h3 className="text-sm font-black uppercase">
                 ACTIVIDAD DE LAS ÚLTIMAS 8 SEMANAS
               </h3>
-
               <p className="text-[11px] text-zinc-500">
                 Seguimiento de la frecuencia de entrenamiento.
               </p>
@@ -1291,7 +1197,6 @@ export default function Entrenamiento() {
                 <Target className="w-4 h-4 text-yellow-400" />
                 EVOLUCIÓN DE FUERZA
               </h3>
-
               <p className="text-[11px] text-zinc-500 mt-1">
                 Compará la carga máxima registrada en cada sesión.
               </p>
@@ -1300,26 +1205,19 @@ export default function Entrenamiento() {
             {ejerciciosDisponibles.length === 0 ? (
               <div className="text-center py-8 text-zinc-600">
                 <Dumbbell className="w-8 h-8 mx-auto mb-2" />
-                <p className="text-xs">
-                  Todavía no hay ejercicios registrados.
-                </p>
+                <p className="text-xs">Todavía no hay ejercicios registrados.</p>
               </div>
             ) : (
               <>
                 <div>
-                  <label className={clasesLabel}>
-                    Seleccionar ejercicio
-                  </label>
-
+                  <label className={clasesLabel}>Seleccionar ejercicio</label>
                   <select
                     value={ejercicioSeleccionado}
                     onChange={e => setEjercicioSeleccionado(e.target.value)}
                     className={clasesInput}
                   >
                     {ejerciciosDisponibles.map(nombre => (
-                      <option key={nombre} value={nombre}>
-                        {nombre}
-                      </option>
+                      <option key={nombre} value={nombre}>{nombre}</option>
                     ))}
                   </select>
                 </div>
@@ -1339,13 +1237,9 @@ export default function Entrenamiento() {
                     <p className="text-[10px] text-zinc-500 uppercase font-bold">
                       Último registro
                     </p>
-
                     <p className="text-2xl font-black text-yellow-400 mt-1">
-                      {evolucionEjercicio[
-                        evolucionEjercicio.length - 1
-                      ].valor} kg
+                      {evolucionEjercicio[evolucionEjercicio.length - 1].valor} kg
                     </p>
-
                     <p className="text-[10px] text-zinc-500 mt-1">
                       {evolucionEjercicio.length} sesiones con este ejercicio.
                     </p>
@@ -1358,14 +1252,10 @@ export default function Entrenamiento() {
           {/* TIEMPO DE BOLSA */}
 
           <section className="bg-zinc-950 border border-zinc-800 rounded-3xl p-5">
-            <h3 className="text-sm font-black uppercase">
-              TIEMPO EFECTIVO DE BOLSA
-            </h3>
-
+            <h3 className="text-sm font-black uppercase">TIEMPO EFECTIVO DE BOLSA</h3>
             <p className="text-3xl font-black text-sky-400 mt-2">
               {Math.floor(resumen.segundosBolsa / 60)} min
             </p>
-
             <p className="text-[11px] text-zinc-500 mt-1">
               Tiempo sumado a partir de la duración de los rounds registrados.
             </p>
@@ -1375,9 +1265,7 @@ export default function Entrenamiento() {
 
           <section className="space-y-4">
             <div>
-              <h3 className="text-sm font-black uppercase tracking-wider">
-                MIS RUTINAS
-              </h3>
+              <h3 className="text-sm font-black uppercase tracking-wider">MIS RUTINAS</h3>
               <p className="text-[11px] text-zinc-500 mt-1">
                 Abrí tu planificación y registrá cada sesión para que se refleje en tus estadísticas.
               </p>
@@ -1396,14 +1284,9 @@ export default function Entrenamiento() {
                       <div className="p-3 rounded-2xl bg-yellow-400/10 text-yellow-400">
                         <Icono className="w-6 h-6" />
                       </div>
-
                       <div>
-                        <h4 className="font-black uppercase">
-                          {rutina.nombre}
-                        </h4>
-                        <p className="text-xs text-zinc-500">
-                          {rutina.descripcion}
-                        </p>
+                        <h4 className="font-black uppercase">{rutina.nombre}</h4>
+                        <p className="text-xs text-zinc-500">{rutina.descripcion}</p>
                       </div>
                     </div>
 
@@ -1435,7 +1318,6 @@ export default function Entrenamiento() {
               })}
             </div>
           </section>
-
         </div>
       )}
 
@@ -1445,26 +1327,20 @@ export default function Entrenamiento() {
 
       {pestana === 'registro' && (
         <div className="space-y-5">
-
-          {/* FORMULARIO */}
-
           <section className="bg-zinc-950 border border-zinc-800 rounded-3xl p-5 sm:p-7 space-y-5">
             <div>
               <h3 className="text-lg font-black uppercase flex items-center gap-2">
                 <Activity className="w-5 h-5 text-yellow-400" />
                 REGISTRAR ENTRENAMIENTO
               </h3>
-
               <p className="text-xs text-zinc-500 mt-1">
                 Cargá lo que realmente hiciste. Cada registro alimenta tu progreso.
               </p>
             </div>
 
             <form onSubmit={guardarSesion} className="space-y-5">
-
               <div>
                 <label className={clasesLabel}>Disciplina</label>
-
                 <div className="grid grid-cols-2 gap-2">
                   {RUTINAS.map(rutina => (
                     <button
@@ -1486,7 +1362,6 @@ export default function Entrenamiento() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className={clasesLabel}>Fecha</label>
-
                   <input
                     type="date"
                     required
@@ -1498,28 +1373,23 @@ export default function Entrenamiento() {
 
                 <div>
                   <label className={clasesLabel}>Intensidad general</label>
-
                   <select
                     value={intensidad}
                     onChange={e => setIntensidad(e.target.value)}
                     className={clasesInput}
                   >
                     {Array.from({ length: 10 }, (_, i) => i + 1).map(n => (
-                      <option key={n} value={n}>
-                        {n}/10
-                      </option>
+                      <option key={n} value={n}>{n}/10</option>
                     ))}
                   </select>
                 </div>
 
                 <div>
-                  <label className={clasesLabel}>
-                    Duración total (min)
-                  </label>
-
+                  <label className={clasesLabel}>Duración total (min)</label>
                   <input
                     type="number"
                     min="1"
+                    step="1"
                     value={duracion}
                     onChange={e => setDuracion(e.target.value)}
                     placeholder="Ej. 60"
@@ -1536,7 +1406,6 @@ export default function Entrenamiento() {
                     <h4 className="font-black uppercase text-sm">
                       Ejercicios realizados
                     </h4>
-
                     <button
                       type="button"
                       onClick={agregarEjercicio}
@@ -1556,7 +1425,6 @@ export default function Entrenamiento() {
                         <span className="text-xs font-black text-yellow-400 uppercase">
                           EJERCICIO {indice + 1}
                         </span>
-
                         {ejercicios.length > 1 && (
                           <button
                             type="button"
@@ -1574,11 +1442,7 @@ export default function Entrenamiento() {
                         required
                         value={ejercicio.exercise_name}
                         onChange={e =>
-                          actualizarEjercicio(
-                            indice,
-                            'exercise_name',
-                            e.target.value
-                          )
+                          actualizarEjercicio(indice, 'exercise_name', e.target.value)
                         }
                         placeholder="Nombre del ejercicio"
                         className={clasesInput}
@@ -1603,15 +1467,11 @@ export default function Entrenamiento() {
                           <input
                             type="number"
                             min="1"
+                            step="1"
                             required
                             value={serie.reps}
                             onChange={e =>
-                              actualizarSerie(
-                                indice,
-                                indiceSerie,
-                                'reps',
-                                e.target.value
-                              )
+                              actualizarSerie(indice, indiceSerie, 'reps', e.target.value)
                             }
                             className="min-w-0 bg-black border border-zinc-700 rounded-lg px-2 py-2.5 text-white text-sm"
                           />
@@ -1623,21 +1483,14 @@ export default function Entrenamiento() {
                             required
                             value={serie.weight_kg}
                             onChange={e =>
-                              actualizarSerie(
-                                indice,
-                                indiceSerie,
-                                'weight_kg',
-                                e.target.value
-                              )
+                              actualizarSerie(indice, indiceSerie, 'weight_kg', e.target.value)
                             }
                             className="min-w-0 bg-black border border-zinc-700 rounded-lg px-2 py-2.5 text-white text-sm"
                           />
 
                           <button
                             type="button"
-                            onClick={() =>
-                              eliminarSerie(indice, indiceSerie)
-                            }
+                            onClick={() => eliminarSerie(indice, indiceSerie)}
                             disabled={ejercicio.sets.length === 1}
                             className="text-zinc-500 hover:text-red-400 disabled:opacity-20"
                             aria-label="Eliminar serie"
@@ -1665,10 +1518,7 @@ export default function Entrenamiento() {
               {tipo === 'bolsa' && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between gap-2">
-                    <h4 className="font-black uppercase text-sm">
-                      Rounds realizados
-                    </h4>
-
+                    <h4 className="font-black uppercase text-sm">Rounds realizados</h4>
                     <button
                       type="button"
                       onClick={agregarRound}
@@ -1688,7 +1538,6 @@ export default function Entrenamiento() {
                         <span className="text-xs font-black text-yellow-400 uppercase">
                           ROUND {indice + 1}
                         </span>
-
                         {rounds.length > 1 && (
                           <button
                             type="button"
@@ -1703,56 +1552,38 @@ export default function Entrenamiento() {
 
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className={clasesLabel}>
-                            Duración (segundos)
-                          </label>
-
+                          <label className={clasesLabel}>Duración (segundos)</label>
                           <input
                             type="number"
                             min="1"
+                            step="1"
                             required
                             value={round.duration_seconds}
                             onChange={e =>
-                              actualizarRound(
-                                indice,
-                                'duration_seconds',
-                                e.target.value
-                              )
+                              actualizarRound(indice, 'duration_seconds', e.target.value)
                             }
                             className={clasesInput}
                           />
                         </div>
 
                         <div>
-                          <label className={clasesLabel}>
-                            Intensidad (1–10)
-                          </label>
-
+                          <label className={clasesLabel}>Intensidad (1–10)</label>
                           <select
                             value={round.intensity}
                             onChange={e =>
-                              actualizarRound(
-                                indice,
-                                'intensity',
-                                e.target.value
-                              )
+                              actualizarRound(indice, 'intensity', e.target.value)
                             }
                             className={clasesInput}
                           >
                             {Array.from({ length: 10 }, (_, i) => i + 1).map(n => (
-                              <option key={n} value={n}>
-                                {n}/10
-                              </option>
+                              <option key={n} value={n}>{n}/10</option>
                             ))}
                           </select>
                         </div>
                       </div>
 
                       <div>
-                        <label className={clasesLabel}>
-                          Objetivo técnico
-                        </label>
-
+                        <label className={clasesLabel}>Objetivo técnico</label>
                         <select
                           value={round.focus}
                           onChange={e =>
@@ -1773,10 +1604,7 @@ export default function Entrenamiento() {
                       </div>
 
                       <div>
-                        <label className={clasesLabel}>
-                          Observaciones del round
-                        </label>
-
+                        <label className={clasesLabel}>Observaciones del round</label>
                         <input
                           type="text"
                           value={round.notes}
@@ -1793,10 +1621,7 @@ export default function Entrenamiento() {
               )}
 
               <div>
-                <label className={clasesLabel}>
-                  Notas generales de la sesión
-                </label>
-
+                <label className={clasesLabel}>Notas generales de la sesión</label>
                 <textarea
                   rows="3"
                   value={notas}
@@ -1815,11 +1640,7 @@ export default function Entrenamiento() {
                   ? <Loader2 className="w-4 h-4 animate-spin" />
                   : <Save className="w-4 h-4" />
                 }
-
-                {guardando
-                  ? 'GUARDANDO...'
-                  : 'GUARDAR ENTRENAMIENTO'
-                }
+                {guardando ? 'GUARDANDO...' : 'GUARDAR ENTRENAMIENTO'}
               </button>
             </form>
           </section>
@@ -1838,7 +1659,6 @@ export default function Entrenamiento() {
                 <History className="w-5 h-5 text-yellow-400" />
                 HISTORIAL
               </h3>
-
               <p className="text-[11px] text-zinc-500 mt-1">
                 Todos tus entrenamientos registrados.
               </p>
@@ -1879,7 +1699,6 @@ export default function Entrenamiento() {
                         <p className="font-black text-sm uppercase">
                           {esPesas ? 'Pesas' : 'Bolsa'}
                         </p>
-
                         <p className="text-xs text-zinc-500 mt-1 flex items-center gap-1">
                           <CalendarDays className="w-3 h-3" />
                           {formatoFecha(sesion.session_date)}
@@ -1898,14 +1717,8 @@ export default function Entrenamiento() {
                           {sesion.duration_minutes} min
                         </span>
                       )}
-
-                      {esPesas && (
-                        <span>{ejerciciosSesion.length} ejercicios</span>
-                      )}
-
-                      {!esPesas && (
-                        <span>{roundsSesion.length} rounds</span>
-                      )}
+                      {esPesas && <span>{ejerciciosSesion.length} ejercicios</span>}
+                      {!esPesas && <span>{roundsSesion.length} rounds</span>}
                     </div>
 
                     {esPesas && ejerciciosSesion.length > 0 && (
@@ -1915,7 +1728,6 @@ export default function Entrenamiento() {
                             <p className="text-xs font-bold text-zinc-200">
                               {ejercicio.exercise_name}
                             </p>
-
                             <div className="flex flex-wrap gap-1 mt-1">
                               {(ejercicio.training_sets || [])
                                 .slice()
@@ -1948,18 +1760,13 @@ export default function Entrenamiento() {
                                 <span className="font-bold text-zinc-200">
                                   Round {round.round_number}
                                 </span>
-
                                 <span className="text-zinc-500">
                                   {' '}· {round.focus}
                                 </span>
-
                                 {round.notes && (
-                                  <p className="text-zinc-500 mt-1">
-                                    {round.notes}
-                                  </p>
+                                  <p className="text-zinc-500 mt-1">{round.notes}</p>
                                 )}
                               </div>
-
                               <span className="text-zinc-400 whitespace-nowrap">
                                 {Math.floor(round.duration_seconds / 60)}:
                                 {String(round.duration_seconds % 60).padStart(2, '0')} min
@@ -1981,7 +1788,6 @@ export default function Entrenamiento() {
           )}
         </section>
       )}
-
     </div>
   );
-         }
+}
