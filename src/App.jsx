@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
 import Admin from './Admin';
+import MiEspacio from './MiEspacio';
 import AuthModal from './componentes/AuthModal';
 
 // Email único autorizado como administrador
@@ -70,7 +71,7 @@ const DEFAULT_PRODUCTS = [
 ];
 
 export default function App() {
-  // Navegación Principal: 'inicio' | 'store' | 'contenido' | 'admin'
+  // Navegación Principal: 'inicio' | 'store' | 'contenido' | 'espacio' | 'admin'
   const [activeTab, setActiveTab] = useState('inicio');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [storeSubTab, setStoreSubTab] = useState('catalogo');
@@ -112,7 +113,7 @@ export default function App() {
         fetchUserProfile(session);
       } else {
         setUserRole('alumno');
-        setActiveTab((currentTab) => currentTab === 'admin' ? 'inicio' : currentTab);
+        setActiveTab((currentTab) => ['admin', 'espacio'].includes(currentTab) ? 'inicio' : currentTab);
       }
     });
 
@@ -133,7 +134,7 @@ export default function App() {
     } else {
       // Cualquier otro correo queda como 'alumno'
       setUserRole('alumno');
-      if (activeTab === 'admin') setActiveTab('inicio');
+      if (['admin', 'espacio'].includes(activeTab)) setActiveTab('inicio');
     }
   };
 
@@ -165,6 +166,10 @@ export default function App() {
   };
 
   const handleSelectTab = (id) => {
+    if (id === 'espacio' && !session) {
+      setIsAuthOpen(true);
+      return;
+    }
     if (id === 'admin' && (userRole !== 'profesor' || session?.user?.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase())) {
       setIsAuthOpen(true);
       return;
@@ -260,16 +265,17 @@ export default function App() {
     { id: 'inicio', label: 'EL LEÓN', sub: 'Boxeo • Entrenamiento • Camino', icon: User },
     { id: 'store', label: 'LEÓN STORE', sub: 'Indumentaria & Preventa', icon: ShoppingBag, badge: 'PREVENTA' },
     { id: 'contenido', label: 'SEGUÍ EL CAMINO', sub: 'Videos, Vlogs & Redes', icon: Tv },
+    ...(session ? [{ id: 'espacio', label: 'MI ESPACIO', sub: 'Entrenamiento & Progreso', icon: User }] : []),
     ...(isAdminUser ? [{ id: 'admin', label: 'PANEL CREADOR', sub: 'Gestión & Productos', icon: ShieldCheck, badge: 'ADMIN' }] : [])
-  ], [isAdminUser]);
+  ], [session, isAdminUser]);
 
   return (
     <div className="min-h-screen bg-black text-zinc-100 font-sans selection:bg-[#FFD400] selection:text-black pb-20 sm:pb-12">
-      
+
       {/* HEADER PRINCIPAL */}
       <header className="sticky top-0 z-50 bg-black/95 backdrop-blur-md border-b border-zinc-800/80 px-4 py-3">
         <div className="max-w-5xl mx-auto flex justify-between items-center">
-          
+
           <div 
             className="flex items-center gap-2 cursor-pointer select-none" 
             onClick={handleLogoClick}
@@ -349,6 +355,8 @@ export default function App() {
                   </span>
                 )}
               </button>
+            );
+          })}              </button>
             );
           })}
         </div>
@@ -441,11 +449,11 @@ export default function App() {
                 <span className="inline-flex items-center gap-2 bg-[#FFD400]/10 border border-[#FFD400]/30 px-3.5 py-1 rounded-full text-[#FFD400] text-xs font-black uppercase tracking-widest">
                   EL LEÓN
                 </span>
-                
+
                 <h1 className="text-3xl sm:text-5xl font-black text-white uppercase tracking-tight leading-none">
                   BOXEO. ENTRENAMIENTO. <span className="text-[#FFD400]">CAMINO.</span>
                 </h1>
-                
+
                 <p className="text-zinc-300 text-xs sm:text-sm leading-relaxed max-w-lg mx-auto font-medium">
                   "Soy Joel. Estoy construyendo algo nuevo alrededor del boxeo y quiero mostrar todo lo que pase en el camino."
                 </p>
@@ -606,7 +614,7 @@ export default function App() {
 
                   return (
                     <div key={p.id} className="bg-zinc-950 border border-zinc-800/90 rounded-3xl overflow-hidden p-5 flex flex-col justify-between space-y-4 hover:border-zinc-700 transition-all relative group">
-                      
+
                       {isAdminUser && (
                         <button
                           onClick={() => handleDeleteProduct(p.id, p.name)}
@@ -690,15 +698,7 @@ export default function App() {
                   );
                 })}
               </div>
-            )}
-
-            {checkoutStep === 'formulario' && selectedProduct && (
-              <div className="bg-zinc-950 border border-zinc-800/90 p-6 sm:p-8 rounded-3xl space-y-6 max-w-xl mx-auto animate-fade-in">
-                <div className="flex justify-between items-center border-b border-zinc-900 pb-4">
-                  <div>
-                    <h3 className="text-lg font-black text-white uppercase">DATOS DE TU RESERVA</h3>
-                    <p className="text-xs text-zinc-400">Completá tus datos para generar la orden en WhatsApp.</p>
-                  </div>
+            )}                  </div>
                   <button onClick={() => setCheckoutStep('catalogo')} className="text-xs text-zinc-400 hover:text-white underline">
                     Volver
                   </button>
@@ -815,7 +815,7 @@ export default function App() {
                   <span className="text-[#FFD400] font-black uppercase tracking-wider block border-b border-zinc-800 pb-2">
                     DATOS OFICIALES PARA EL PAGO DE SEÑA
                   </span>
-                  
+
                   <div className="flex justify-between items-center bg-black/60 p-3 rounded-xl border border-zinc-800">
                     <div>
                       <span className="text-zinc-500 block text-[10px] font-bold uppercase">Alias</span>
@@ -980,7 +980,22 @@ export default function App() {
           </div>
         )}
 
-        {/* 4. SECCIÓN ADMIN (Protegida por email) */}
+        {/* 4. MI ESPACIO — disponible para usuarios registrados */}
+        {activeTab === 'espacio' && (
+          <div className="animate-fade-in">
+            {session ? (
+              <MiEspacio session={session} />
+            ) : (
+              <div className="bg-zinc-950 border border-zinc-800 rounded-3xl p-8 text-center max-w-md mx-auto space-y-4">
+                <h3 className="text-xl font-black text-white uppercase">INICIÁ SESIÓN</h3>
+                <p className="text-xs text-zinc-400">Necesitás una cuenta para acceder a tu espacio personal.</p>
+                <button onClick={() => setIsAuthOpen(true)} className="w-full bg-[#FFD400] text-black font-black py-3 rounded-xl text-xs uppercase">INGRESAR</button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 5. SECCIÓN ADMIN (Protegida por email) */}
         {activeTab === 'admin' && (
           <div className="animate-fade-in">
             {isAdminUser ? (
@@ -1021,4 +1036,4 @@ export default function App() {
 
     </div>
   );
-}
+                                       }
