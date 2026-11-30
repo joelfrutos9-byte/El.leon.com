@@ -5,9 +5,12 @@ import {
   ShieldCheck,
   Trophy,
   Dumbbell,
-  Activity
+  Activity,
+  Flag
 } from 'lucide-react';
+
 import EntrenamientoPersonal from './EntrenamientoPersonal';
+import MiCampamento from './MiCampamento';
 
 const ADMIN_EMAIL = 'joelfrutosdiaz10@gmail.com';
 
@@ -25,7 +28,6 @@ export default function MiEspacio({ session }) {
   return (
     <div className="max-w-5xl mx-auto space-y-6 animate-fade-in">
 
-      {/* PRESENTACIÓN PERSONAL */}
       <section className="relative overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 p-6 sm:p-8">
         <div className="absolute -right-10 -top-10 w-48 h-48 rounded-full bg-yellow-400/5 blur-3xl" />
 
@@ -53,7 +55,7 @@ export default function MiEspacio({ session }) {
             </h1>
 
             <p className="text-xs text-zinc-400 mt-2">
-              Tu entrenamiento, tu progreso y tu evolución.
+              Tu entrenamiento, tu preparación y tu evolución.
             </p>
           </div>
 
@@ -71,7 +73,6 @@ export default function MiEspacio({ session }) {
         </div>
       </section>
 
-      {/* PERFIL ESPECIAL DE JOEL */}
       {esJoel && (
         <section className="rounded-3xl border border-yellow-400/30 bg-gradient-to-br from-yellow-400/10 to-zinc-950 p-5 sm:p-6 space-y-3">
           <div className="flex items-center gap-2 text-yellow-400">
@@ -86,9 +87,8 @@ export default function MiEspacio({ session }) {
           </h2>
 
           <p className="text-xs text-zinc-400 leading-relaxed max-w-2xl">
-            Este es tu espacio personal de preparación. Desde acá vas a poder
-            consultar tu evolución, registrar entrenamientos y organizar tu
-            trabajo físico y técnico.
+            Tu centro de preparación deportiva. Organizá tus objetivos,
+            planificá tus semanas y registrá tu evolución.
           </p>
 
           <div className="flex items-center gap-2 text-[10px] font-bold text-yellow-400 uppercase pt-1">
@@ -98,7 +98,19 @@ export default function MiEspacio({ session }) {
         </section>
       )}
 
-      {/* ENTRENAMIENTO, PROGRESO E HISTORIAL */}
+      {esJoel && (
+        <section className="space-y-3">
+          <div className="flex items-center gap-2 px-1">
+            <Flag className="w-5 h-5 text-yellow-400" />
+            <h2 className="text-sm font-black text-white uppercase tracking-wider">
+              Mi Campamento
+            </h2>
+          </div>
+
+          <MiCampamento />
+        </section>
+      )}
+
       <section className="space-y-3">
         <div className="flex items-center gap-2 px-1">
           <Activity className="w-5 h-5 text-yellow-400" />
