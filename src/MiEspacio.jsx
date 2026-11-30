@@ -1,7 +1,13 @@
 
 import React from 'react';
-import { UserRound, ShieldCheck, Trophy, Dumbbell, Activity } from 'lucide-react';
-import Entrenamiento from './Entrenamiento';
+import {
+  UserRound,
+  ShieldCheck,
+  Trophy,
+  Dumbbell,
+  Activity
+} from 'lucide-react';
+import EntrenamientoPersonal from './EntrenamientoPersonal';
 
 const ADMIN_EMAIL = 'joelfrutosdiaz10@gmail.com';
 
@@ -101,7 +107,7 @@ export default function MiEspacio({ session }) {
           </h2>
         </div>
 
-        <Entrenamiento />
+        <EntrenamientoPersonal />
       </section>
 
       <p className="text-center text-[10px] text-zinc-600 pb-4">
