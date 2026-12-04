@@ -7,7 +7,8 @@ import {
   AlertCircle,
   Loader2,
   CheckCircle2,
-  XCircle
+  XCircle,
+  RefreshCw
 } from 'lucide-react';
 
 const ADMIN_EMAIL = 'joelfrutosdiaz10@gmail.com';
@@ -15,9 +16,11 @@ const ADMIN_EMAIL = 'joelfrutosdiaz10@gmail.com';
 export default function GoogleSheetsConnect({ session }) {
   const [checking, setChecking] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [reading, setReading] = useState(false);
   const [accessToken, setAccessToken] = useState(false);
   const [refreshToken, setRefreshToken] = useState(false);
   const [message, setMessage] = useState('');
+  const [workbooks, setWorkbooks] = useState([]);
 
   const email = session?.user?.email?.toLowerCase() || '';
   const isAdmin = email === ADMIN_EMAIL.toLowerCase();
@@ -30,10 +33,8 @@ export default function GoogleSheetsConnect({ session }) {
       return;
     }
 
-    const currentSession = data.session;
-
-    setAccessToken(Boolean(currentSession?.provider_token));
-    setRefreshToken(Boolean(currentSession?.provider_refresh_token));
+    setAccessToken(Boolean(data.session?.provider_token));
+    setRefreshToken(Boolean(data.session?.provider_refresh_token));
   };
 
   useEffect(() => {
@@ -86,6 +87,40 @@ export default function GoogleSheetsConnect({ session }) {
     }
   };
 
+  const readGoogleSheets = async () => {
+    setReading(true);
+    setMessage('');
+    setWorkbooks([]);
+
+    try {
+      const { data, error } = await supabase.functions.invoke(
+        'read-google-sheets',
+        { body: {} }
+      );
+
+      if (error) {
+        throw new Error(
+          error.message || 'No se pudo ejecutar el lector.'
+        );
+      }
+
+      if (!data?.success) {
+        throw new Error(
+          data?.error || 'El lector no pudo completar la lectura.'
+        );
+      }
+
+      setWorkbooks(data.workbooks || []);
+      setMessage(data.message || 'Lectura completada correctamente.');
+    } catch (error) {
+      setMessage(
+        error.message || 'Ocurrió un error al leer las planillas.'
+      );
+    } finally {
+      setReading(false);
+    }
+  };
+
   if (!isAdmin) return null;
 
   return (
@@ -106,7 +141,9 @@ export default function GoogleSheetsConnect({ session }) {
       </div>
 
       {checking ? (
-        <p className="text-xs text-zinc-400">Comprobando permisos...</p>
+        <p className="text-xs text-zinc-400">
+          Comprobando permisos...
+        </p>
       ) : (
         <div className="space-y-3">
           <div className="flex items-center justify-between text-xs">
@@ -116,8 +153,8 @@ export default function GoogleSheetsConnect({ session }) {
                 <CheckCircle2 size={15} /> Detectado
               </span>
             ) : (
-              <span className="text-red-400 flex items-center gap-1">
-                <XCircle size={15} /> No detectado
+              <span className="text-yellow-400 flex items-center gap-1">
+                <AlertCircle size={15} /> No detectado en sesión
               </span>
             )}
           </div>
@@ -130,7 +167,7 @@ export default function GoogleSheetsConnect({ session }) {
               </span>
             ) : (
               <span className="text-yellow-400 flex items-center gap-1">
-                <AlertCircle size={15} /> No detectado
+                <AlertCircle size={15} /> No detectado en sesión
               </span>
             )}
           </div>
@@ -138,14 +175,14 @@ export default function GoogleSheetsConnect({ session }) {
       )}
 
       <p className="text-xs text-zinc-400 leading-relaxed">
-        Se solicitará acceso de solo lectura a tus planillas de Google.
-        Usá siempre la cuenta administradora indicada.
+        El lector utiliza el permiso guardado de Google para consultar
+        tus planillas en modo de solo lectura.
       </p>
 
       <button
         type="button"
         onClick={connectGoogle}
-        disabled={loading}
+        disabled={loading || reading}
         className="w-full rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-black font-black uppercase text-xs py-3.5 flex items-center justify-center gap-2"
       >
         {loading ? (
@@ -156,9 +193,68 @@ export default function GoogleSheetsConnect({ session }) {
         {loading ? 'Solicitando permiso...' : 'Autorizar Google Sheets'}
       </button>
 
+      <button
+        type="button"
+        onClick={readGoogleSheets}
+        disabled={reading || loading}
+        className="w-full rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 disabled:opacity-60 text-emerald-300 font-black uppercase text-xs py-3.5 flex items-center justify-center gap-2"
+      >
+        {reading ? (
+          <Loader2 className="w-4 h-4 animate-spin" />
+        ) : (
+          <RefreshCw className="w-4 h-4" />
+        )}
+        {reading ? 'Leyendo planillas...' : 'Probar lector automático'}
+      </button>
+
       {message && (
         <div className="rounded-xl border border-zinc-700 bg-black/50 p-3">
-          <p className="text-xs text-red-300">{message}</p>
+          <p className="text-xs text-zinc-300">{message}</p>
+        </div>
+      )}
+
+      {workbooks.length > 0 && (
+        <div className="space-y-3">
+          <h4 className="text-xs font-black uppercase text-white">
+            Documentos encontrados
+          </h4>
+
+          {workbooks.map((book) => (
+            <div
+              key={book.id}
+              className="rounded-xl border border-zinc-800 bg-black/40 p-3 space-y-2"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-bold text-white">
+                  {book.name}
+                </span>
+                <CheckCircle2
+                  size={16}
+                  className="text-emerald-400 shrink-0"
+                />
+              </div>
+
+              <p className="text-xs text-zinc-400">
+                {book.title}
+              </p>
+
+              <div className="space-y-1">
+                {(book.sheets || []).map((sheet) => (
+                  <div
+                    key={sheet.sheetId}
+                    className="flex justify-between gap-3 text-xs"
+                  >
+                    <span className="text-zinc-300">
+                      {sheet.title}
+                    </span>
+                    <span className="text-zinc-500 shrink-0">
+                      {sheet.rowCount} filas
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </section>
