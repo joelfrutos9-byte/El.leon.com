@@ -1,14 +1,30 @@
 
 import React, { useEffect, useState } from 'react';
 import {
-  Flag, CalendarDays, Target, Dumbbell, Plus, Trash2,
-  Save, Loader2, CheckCircle2, Shield, Timer, Trophy
+  Flag,
+  CalendarDays,
+  Target,
+  Dumbbell,
+  Plus,
+  Trash2,
+  Save,
+  Loader2,
+  Shield,
+  Trophy,
+  ExternalLink,
+  CheckCircle2
 } from 'lucide-react';
+
 import { supabase } from './supabaseClient';
 
 const DIAS = [
-  'Lunes', 'Martes', 'Miércoles', 'Jueves',
-  'Viernes', 'Sábado', 'Domingo'
+  'Lunes',
+  'Martes',
+  'Miércoles',
+  'Jueves',
+  'Viernes',
+  'Sábado',
+  'Domingo'
 ];
 
 const CAMPAMENTO_INICIAL = {
@@ -47,9 +63,27 @@ const inputClass =
 const labelClass =
   'block text-[10px] font-black uppercase tracking-wider text-zinc-400 mb-2';
 
+const HOY_INDEX = [6, 0, 1, 2, 3, 4, 5][new Date().getDay()];
+
+function obtenerClaveRutina(tipo) {
+  const tipoNormalizado = (tipo || '').toLowerCase();
+
+  if (tipoNormalizado === 'pesas') return 'pesas';
+  if (tipoNormalizado === 'bolsa') return 'bolsa';
+  if (tipoNormalizado === 'circuito') return 'circuito';
+
+  return null;
+}
+
 export default function MiCampamento() {
   const [usuario, setUsuario] = useState(null);
   const [campamento, setCampamento] = useState(CAMPAMENTO_INICIAL);
+  const [linksRutinas, setLinksRutinas] = useState({
+    pesas: '',
+    bolsa: '',
+    circuito: ''
+  });
+
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState('');
@@ -68,6 +102,14 @@ export default function MiCampamento() {
         setUsuario(user);
 
         const guardado = user?.user_metadata?.mi_campamento;
+        const linksGuardados =
+          user?.user_metadata?.personal_routine_links || {};
+
+        setLinksRutinas({
+          pesas: linksGuardados.pesas || '',
+          bolsa: linksGuardados.bolsa || '',
+          circuito: linksGuardados.circuito || ''
+        });
 
         if (guardado) {
           const semanaGuardada = Array.isArray(guardado.semana)
@@ -95,7 +137,9 @@ export default function MiCampamento() {
         }
       } catch (error) {
         if (activo) {
-          setMensaje(error.message || 'No se pudo cargar el campamento.');
+          setMensaje(
+            error.message || 'No se pudo cargar el campamento.'
+          );
         }
       } finally {
         if (activo) setCargando(false);
@@ -188,7 +232,9 @@ export default function MiCampamento() {
       setUsuario(data.user);
       setMensaje('¡Campamento guardado correctamente!');
     } catch (error) {
-      setMensaje(error.message || 'No se pudo guardar el campamento.');
+      setMensaje(
+        error.message || 'No se pudo guardar el campamento.'
+      );
     } finally {
       setGuardando(false);
     }
@@ -427,20 +473,40 @@ export default function MiCampamento() {
               Planificación semanal
             </h3>
             <p className="text-[10px] text-zinc-500 mt-1">
-              Organizá tus sesiones día por día.
+              Organizá tus sesiones y accedé a cada rutina desde su día.
             </p>
           </div>
         </div>
 
-        {campamento.semana.map(dia => (
+        <div className="bg-yellow-400/5 border border-yellow-400/15 rounded-xl p-3">
+          <p className="text-[10px] text-zinc-300 leading-relaxed">
+            Elegí el tipo de sesión para vincularla automáticamente
+            con su documento. Los circuitos del martes y jueves
+            utilizan el mismo Google Sheets.
+          </p>
+        </div>
+
+        {campamento.semana.map((dia, indice) => (
           <div
             key={dia.dia}
-            className="border border-zinc-800 rounded-2xl p-3 space-y-3"
+            className={`border rounded-2xl p-3 space-y-3 ${
+              indice === HOY_INDEX
+                ? 'border-yellow-400/40 bg-yellow-400/[0.03]'
+                : 'border-zinc-800'
+            }`}
           >
-            <div className="flex items-center justify-between">
-              <h4 className="text-xs font-black uppercase text-yellow-400">
-                {dia.dia}
-              </h4>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <h4 className="text-xs font-black uppercase text-yellow-400">
+                  {dia.dia}
+                </h4>
+
+                {indice === HOY_INDEX && (
+                  <span className="text-[8px] font-black uppercase text-black bg-yellow-400 px-2 py-1 rounded-full">
+                    Hoy
+                  </span>
+                )}
+              </div>
 
               <button
                 type="button"
@@ -458,98 +524,167 @@ export default function MiCampamento() {
               </p>
             )}
 
-            {dia.sesiones.map(sesion => (
-              <div
-                key={sesion.id}
-                className="bg-zinc-900 rounded-xl p-3 space-y-3"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <label className="flex items-center gap-2 text-[10px] font-bold text-zinc-300">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(sesion.realizada)}
+            {dia.sesiones.map(sesion => {
+              const claveRutina = obtenerClaveRutina(sesion.tipo);
+              const linkRutina = claveRutina
+                ? linksRutinas[claveRutina]
+                : '';
+
+              return (
+                <div
+                  key={sesion.id}
+                  className="bg-zinc-900 rounded-xl p-3 space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="flex items-center gap-2 text-[10px] font-bold text-zinc-300">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(sesion.realizada)}
+                        onChange={e =>
+                          actualizarSesion(
+                            dia.dia,
+                            sesion.id,
+                            'realizada',
+                            e.target.checked
+                          )
+                        }
+                        className="accent-yellow-400 w-4 h-4"
+                      />
+                      Sesión realizada
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={() => eliminarSesion(dia.dia, sesion.id)}
+                      className="text-zinc-600 hover:text-red-400 p-1"
+                      title="Eliminar sesión"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <input
+                    className={inputClass}
+                    value={sesion.nombre}
+                    onChange={e =>
+                      actualizarSesion(
+                        dia.dia,
+                        sesion.id,
+                        'nombre',
+                        e.target.value
+                      )
+                    }
+                    placeholder={
+                      sesion.tipo === 'Circuito'
+                        ? `Ej. Circuito - ${dia.dia.toLowerCase()}`
+                        : 'Nombre de la sesión'
+                    }
+                  />
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <select
+                      className={inputClass}
+                      value={sesion.tipo}
                       onChange={e =>
                         actualizarSesion(
                           dia.dia,
                           sesion.id,
-                          'realizada',
-                          e.target.checked
+                          'tipo',
+                          e.target.value
                         )
                       }
-                      className="accent-yellow-400 w-4 h-4"
+                    >
+                      <option>Boxeo</option>
+                      <option>Pesas</option>
+                      <option>Bolsa</option>
+                      <option>Circuito</option>
+                      <option>Resistencia</option>
+                      <option>Sparring</option>
+                      <option>Movilidad</option>
+                      <option>Descanso</option>
+                      <option>Otro</option>
+                    </select>
+
+                    <input
+                      className={inputClass}
+                      value={sesion.horario}
+                      onChange={e =>
+                        actualizarSesion(
+                          dia.dia,
+                          sesion.id,
+                          'horario',
+                          e.target.value
+                        )
+                      }
+                      placeholder="Horario"
                     />
-                    Sesión realizada
-                  </label>
 
-                  <button
-                    type="button"
-                    onClick={() => eliminarSesion(dia.dia, sesion.id)}
-                    className="text-zinc-600 hover:text-red-400 p-1"
-                    title="Eliminar sesión"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
+                    <input
+                      type="number"
+                      min="0"
+                      className={inputClass}
+                      value={sesion.duracion}
+                      onChange={e =>
+                        actualizarSesion(
+                          dia.dia,
+                          sesion.id,
+                          'duracion',
+                          e.target.value
+                        )
+                      }
+                      placeholder="Duración (min)"
+                    />
+                  </div>
 
-                <input
-                  className={inputClass}
-                  value={sesion.nombre}
-                  onChange={e =>
-                    actualizarSesion(dia.dia, sesion.id, 'nombre', e.target.value)
-                  }
-                  placeholder="Nombre de la sesión"
-                />
+                  {claveRutina && (
+                    <div className="rounded-xl border border-zinc-800 p-3">
+                      {linkRutina ? (
+                        <a
+                          href={linkRutina}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center justify-between gap-3 text-yellow-400 hover:text-yellow-300"
+                        >
+                          <span className="flex items-center gap-2 text-[10px] font-black uppercase">
+                            <Dumbbell className="w-4 h-4" />
+                            Abrir rutina de {sesion.tipo}
+                          </span>
 
-                <div className="grid grid-cols-2 gap-2">
-                  <select
+                          <ExternalLink className="w-4 h-4 shrink-0" />
+                        </a>
+                      ) : (
+                        <p className="text-[10px] text-zinc-500">
+                          Todavía no hay un documento asociado a esta
+                          rutina. Cargá su enlace en Mis rutinas.
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  <textarea
+                    rows={2}
                     className={inputClass}
-                    value={sesion.tipo}
+                    value={sesion.notas}
                     onChange={e =>
-                      actualizarSesion(dia.dia, sesion.id, 'tipo', e.target.value)
+                      actualizarSesion(
+                        dia.dia,
+                        sesion.id,
+                        'notas',
+                        e.target.value
+                      )
                     }
-                  >
-                    <option>Boxeo</option>
-                    <option>Pesas</option>
-                    <option>Bolsa</option>
-                    <option>Resistencia</option>
-                    <option>Sparring</option>
-                    <option>Movilidad</option>
-                    <option>Descanso</option>
-                    <option>Otro</option>
-                  </select>
-
-                  <input
-                    className={inputClass}
-                    value={sesion.horario}
-                    onChange={e =>
-                      actualizarSesion(dia.dia, sesion.id, 'horario', e.target.value)
-                    }
-                    placeholder="Horario"
+                    placeholder="Contenido o indicaciones de la sesión..."
                   />
 
-                  <input
-                    type="number"
-                    min="0"
-                    className={inputClass}
-                    value={sesion.duracion}
-                    onChange={e =>
-                      actualizarSesion(dia.dia, sesion.id, 'duracion', e.target.value)
-                    }
-                    placeholder="Duración (min)"
-                  />
+                  {sesion.realizada && (
+                    <div className="flex items-center gap-1.5 text-green-400 text-[10px] font-bold">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Actividad completada
+                    </div>
+                  )}
                 </div>
-
-                <textarea
-                  rows={2}
-                  className={inputClass}
-                  value={sesion.notas}
-                  onChange={e =>
-                    actualizarSesion(dia.dia, sesion.id, 'notas', e.target.value)
-                  }
-                  placeholder="Contenido o indicaciones de la sesión..."
-                />
-              </div>
-            ))}
+              );
+            })}
           </div>
         ))}
       </section>
@@ -573,15 +708,18 @@ export default function MiCampamento() {
             ? <Loader2 className="w-4 h-4 animate-spin" />
             : <Save className="w-4 h-4" />
           }
+
           {guardando ? 'Guardando...' : 'Guardar mi campamento'}
         </button>
 
         {mensaje && (
-          <p className={`text-xs text-center ${
-            mensaje.startsWith('¡')
-              ? 'text-green-400'
-              : 'text-red-400'
-          }`}>
+          <p
+            className={`text-xs text-center ${
+              mensaje.startsWith('¡')
+                ? 'text-green-400'
+                : 'text-red-400'
+            }`}
+          >
             {mensaje}
           </p>
         )}
