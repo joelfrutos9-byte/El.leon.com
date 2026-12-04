@@ -1,6 +1,15 @@
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Save, RefreshCw, Link2, Dumbbell, Timer } from 'lucide-react';
+import {
+  Save,
+  RefreshCw,
+  Link2,
+  Dumbbell,
+  Timer,
+  Activity,
+  ExternalLink
+} from 'lucide-react';
+
 import { supabase } from './supabaseClient';
 import Entrenamiento from './Entrenamiento';
 
@@ -8,12 +17,16 @@ const ADMIN_EMAIL = 'joelfrutosdiaz10@gmail.com';
 
 const LINKS_INICIALES = {
   pesas: 'https://docs.google.com/spreadsheets/d/1zU0ZdVQufqwAa-KolwznDg0KpSu9-TW2emGF8nvQGHg/edit?usp=drivesdk',
-  bolsa: 'https://docs.google.com/spreadsheets/d/1fGP_SLwsMdSaj_1sMEqeyqQv8-9mUz4I/edit?usp=drivesdk&ouid=111845954219088078552&rtpof=true&sd=true'
+  bolsa: 'https://docs.google.com/spreadsheets/d/1fGP_SLwsMdSaj_1sMEqeyqQv8-9mUz4I/edit?usp=drivesdk&ouid=111845954219088078552&rtpof=true&sd=true',
+  circuito: ''
 };
 
 function esLinkDeSheets(valor) {
+  if (!valor || !valor.trim()) return false;
+
   try {
-    const url = new URL(valor);
+    const url = new URL(valor.trim());
+
     return (
       (url.protocol === 'https:' || url.protocol === 'http:') &&
       url.hostname === 'docs.google.com' &&
@@ -24,6 +37,9 @@ function esLinkDeSheets(valor) {
   }
 }
 
+const inputClass =
+  'w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-3 text-white text-xs focus:outline-none focus:border-yellow-400';
+
 export default function EntrenamientoPersonal() {
   const [usuario, setUsuario] = useState(null);
   const [links, setLinks] = useState(LINKS_INICIALES);
@@ -31,6 +47,7 @@ export default function EntrenamientoPersonal() {
   const [cargandoLinks, setCargandoLinks] = useState(true);
   const [guardandoLinks, setGuardandoLinks] = useState(false);
   const [mensajeLinks, setMensajeLinks] = useState('');
+
   const contenedorRutinas = useRef(null);
 
   useEffect(() => {
@@ -46,17 +63,22 @@ export default function EntrenamientoPersonal() {
 
         setUsuario(user);
 
-        const guardados = user?.user_metadata?.personal_routine_links || {};
+        const guardados =
+          user?.user_metadata?.personal_routine_links || {};
+
         const actuales = {
           pesas: guardados.pesas || LINKS_INICIALES.pesas,
-          bolsa: guardados.bolsa || LINKS_INICIALES.bolsa
+          bolsa: guardados.bolsa || LINKS_INICIALES.bolsa,
+          circuito: guardados.circuito || LINKS_INICIALES.circuito
         };
 
         setLinks(actuales);
         setLinksEditados(actuales);
       } catch (error) {
         if (activo) {
-          setMensajeLinks(error.message || 'No se pudieron cargar tus links.');
+          setMensajeLinks(
+            error.message || 'No se pudieron cargar tus enlaces.'
+          );
         }
       } finally {
         if (activo) setCargandoLinks(false);
@@ -70,7 +92,8 @@ export default function EntrenamientoPersonal() {
     };
   }, []);
 
-  // Actualiza los destinos de los botones de las rutinas existentes.
+  // Actualiza los enlaces de las tarjetas de Pesas y Bolsa
+  // que ya existen dentro del componente Entrenamiento.
   useEffect(() => {
     const contenedor = contenedorRutinas.current;
     if (!contenedor) return;
@@ -79,11 +102,14 @@ export default function EntrenamientoPersonal() {
       const botones = contenedor.querySelectorAll('a');
 
       botones.forEach(boton => {
-        if (!boton.textContent?.toUpperCase().includes('ABRIR MI RUTINA')) {
+        if (
+          !boton.textContent?.toUpperCase().includes('ABRIR MI RUTINA')
+        ) {
           return;
         }
 
         const tarjeta = boton.closest('article');
+
         const titulo = tarjeta
           ?.querySelector('h4')
           ?.textContent?.trim()
@@ -125,16 +151,22 @@ export default function EntrenamientoPersonal() {
     setMensajeLinks('');
 
     if (!usuario || usuario.email?.toLowerCase() !== ADMIN_EMAIL) {
-      setMensajeLinks('No tenés permisos para modificar estas rutinas.');
+      setMensajeLinks(
+        'No tenés permisos para modificar estas rutinas.'
+      );
       return;
     }
 
-    if (
-      !esLinkDeSheets(linksEditados.pesas) ||
-      !esLinkDeSheets(linksEditados.bolsa)
-    ) {
+    const pesasValido = esLinkDeSheets(linksEditados.pesas);
+    const bolsaValido = esLinkDeSheets(linksEditados.bolsa);
+
+    const circuitoValido =
+      !linksEditados.circuito.trim() ||
+      esLinkDeSheets(linksEditados.circuito);
+
+    if (!pesasValido || !bolsaValido || !circuitoValido) {
       setMensajeLinks(
-        'Revisá los dos enlaces: tienen que ser links de Google Sheets.'
+        'Revisá los enlaces. Deben ser documentos de Google Sheets. Circuito puede quedar vacío hasta que tengas su documento.'
       );
       return;
     }
@@ -142,13 +174,16 @@ export default function EntrenamientoPersonal() {
     setGuardandoLinks(true);
 
     try {
+      const nuevosDatos = {
+        pesas: linksEditados.pesas.trim(),
+        bolsa: linksEditados.bolsa.trim(),
+        circuito: linksEditados.circuito.trim()
+      };
+
       const { data, error } = await supabase.auth.updateUser({
         data: {
           ...(usuario.user_metadata || {}),
-          personal_routine_links: {
-            pesas: linksEditados.pesas.trim(),
-            bolsa: linksEditados.bolsa.trim()
-          }
+          personal_routine_links: nuevosDatos
         }
       });
 
@@ -157,17 +192,21 @@ export default function EntrenamientoPersonal() {
       const nuevosLinks = {
         pesas:
           data.user.user_metadata?.personal_routine_links?.pesas ||
-          linksEditados.pesas.trim(),
+          nuevosDatos.pesas,
         bolsa:
           data.user.user_metadata?.personal_routine_links?.bolsa ||
-          linksEditados.bolsa.trim()
+          nuevosDatos.bolsa,
+        circuito:
+          data.user.user_metadata?.personal_routine_links?.circuito || ''
       };
 
       setUsuario(data.user);
       setLinks(nuevosLinks);
       setLinksEditados(nuevosLinks);
 
-      setMensajeLinks('¡Listo! Los enlaces de tus rutinas se actualizaron.');
+      setMensajeLinks(
+        '¡Listo! Los documentos de tus rutinas se actualizaron.'
+      );
     } catch (error) {
       setMensajeLinks(
         error.message || 'No se pudieron guardar los enlaces.'
@@ -181,8 +220,10 @@ export default function EntrenamientoPersonal() {
 
   return (
     <div className="space-y-5">
+
       {esAdmin && (
         <section className="bg-zinc-950 border border-yellow-400/25 rounded-3xl p-5 sm:p-6 space-y-4">
+
           <div className="flex items-center gap-3">
             <div className="p-3 rounded-2xl bg-yellow-400/10 text-yellow-400">
               <Link2 className="w-5 h-5" />
@@ -193,7 +234,7 @@ export default function EntrenamientoPersonal() {
                 Administrar mis rutinas
               </h3>
               <p className="text-[11px] text-zinc-500 mt-1">
-                Pegá los nuevos enlaces de tus planillas de Google Sheets.
+                Pegá los enlaces de tus planillas de Google Sheets.
               </p>
             </div>
           </div>
@@ -205,6 +246,7 @@ export default function EntrenamientoPersonal() {
             </div>
           ) : (
             <form onSubmit={guardarLinks} className="space-y-4">
+
               <div>
                 <label className="flex items-center gap-2 text-[11px] text-zinc-300 font-bold uppercase mb-2">
                   <Dumbbell className="w-4 h-4 text-yellow-400" />
@@ -215,9 +257,9 @@ export default function EntrenamientoPersonal() {
                   type="url"
                   value={linksEditados.pesas}
                   onChange={e => cambiarLink('pesas', e.target.value)}
-                  placeholder="Pegá acá el link de Google Sheets"
+                  placeholder="Link de Google Sheets"
                   required
-                  className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-3 text-white text-xs focus:outline-none focus:border-yellow-400"
+                  className={inputClass}
                 />
               </div>
 
@@ -231,10 +273,30 @@ export default function EntrenamientoPersonal() {
                   type="url"
                   value={linksEditados.bolsa}
                   onChange={e => cambiarLink('bolsa', e.target.value)}
-                  placeholder="Pegá acá el link de Google Sheets"
+                  placeholder="Link de Google Sheets"
                   required
-                  className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-3 text-white text-xs focus:outline-none focus:border-yellow-400"
+                  className={inputClass}
                 />
+              </div>
+
+              <div>
+                <label className="flex items-center gap-2 text-[11px] text-zinc-300 font-bold uppercase mb-2">
+                  <Activity className="w-4 h-4 text-yellow-400" />
+                  Rutina de circuito
+                </label>
+
+                <input
+                  type="url"
+                  value={linksEditados.circuito}
+                  onChange={e => cambiarLink('circuito', e.target.value)}
+                  placeholder="Pegá acá el documento de Circuito"
+                  className={inputClass}
+                />
+
+                <p className="text-[10px] text-zinc-600 mt-2">
+                  El mismo documento se utilizará para los circuitos
+                  del martes y del jueves.
+                </p>
               </div>
 
               <button
@@ -248,7 +310,9 @@ export default function EntrenamientoPersonal() {
                   <Save className="w-4 h-4" />
                 )}
 
-                {guardandoLinks ? 'GUARDANDO...' : 'GUARDAR NUEVOS LINKS'}
+                {guardandoLinks
+                  ? 'GUARDANDO...'
+                  : 'GUARDAR MIS DOCUMENTOS'}
               </button>
             </form>
           )}
@@ -264,11 +328,42 @@ export default function EntrenamientoPersonal() {
               {mensajeLinks}
             </p>
           )}
+        </section>
+      )}
 
-          <p className="text-[10px] text-zinc-600">
-            Al guardar, los botones de Pesas y Bolsa usarán los nuevos enlaces.
-            Tu historial y tus estadísticas no se modifican.
-          </p>
+      {esAdmin && (
+        <section className="bg-zinc-950 border border-zinc-800 rounded-3xl p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <Activity className="w-5 h-5 text-yellow-400" />
+            <h3 className="text-sm font-black uppercase text-white">
+              Mi documento de Circuito
+            </h3>
+          </div>
+
+          {links.circuito ? (
+            <a
+              href={links.circuito}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-between gap-3 bg-zinc-900 border border-zinc-800 rounded-xl p-4 hover:border-yellow-400/40 transition-colors"
+            >
+              <div>
+                <p className="text-xs font-bold text-white">
+                  Rutina de Circuito
+                </p>
+                <p className="text-[10px] text-zinc-500 mt-1">
+                  Documento compartido para martes y jueves.
+                </p>
+              </div>
+
+              <ExternalLink className="w-5 h-5 text-yellow-400 shrink-0" />
+            </a>
+          ) : (
+            <p className="text-xs text-zinc-500 bg-zinc-900 rounded-xl p-4">
+              Todavía no cargaste el documento. Cuando tengas el
+              Google Sheets, pegá su enlace en Administrar mis rutinas.
+            </p>
+          )}
         </section>
       )}
 
