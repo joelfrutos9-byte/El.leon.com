@@ -1,4 +1,3 @@
-
 import React from 'react';
 import {
   UserRound,
@@ -11,6 +10,7 @@ import {
 
 import EntrenamientoPersonal from './EntrenamientoPersonal';
 import MiCampamento from './MiCampamento';
+import GoogleSheetsConnect from './componentes/GoogleSheetsConnect';
 
 const ADMIN_EMAIL = 'joelfrutosdiaz10@gmail.com';
 
@@ -74,41 +74,43 @@ export default function MiEspacio({ session }) {
       </section>
 
       {esJoel && (
-        <section className="rounded-3xl border border-yellow-400/30 bg-gradient-to-br from-yellow-400/10 to-zinc-950 p-5 sm:p-6 space-y-3">
-          <div className="flex items-center gap-2 text-yellow-400">
-            <Trophy className="w-5 h-5" />
-            <span className="text-[10px] font-black tracking-widest uppercase">
-              El espacio del León
-            </span>
-          </div>
+        <>
+          <GoogleSheetsConnect session={session} />
 
-          <h2 className="text-xl sm:text-2xl font-black text-white uppercase">
-            Tu camino como atleta
-          </h2>
+          <section className="rounded-3xl border border-yellow-400/30 bg-gradient-to-br from-yellow-400/10 to-zinc-950 p-5 sm:p-6 space-y-3">
+            <div className="flex items-center gap-2 text-yellow-400">
+              <Trophy className="w-5 h-5" />
+              <span className="text-[10px] font-black tracking-widest uppercase">
+                El espacio del León
+              </span>
+            </div>
 
-          <p className="text-xs text-zinc-400 leading-relaxed max-w-2xl">
-            Tu centro de preparación deportiva. Organizá tus objetivos,
-            planificá tus semanas y registrá tu evolución.
-          </p>
-
-          <div className="flex items-center gap-2 text-[10px] font-bold text-yellow-400 uppercase pt-1">
-            <Dumbbell className="w-4 h-4" />
-            Perfil especial de atleta
-          </div>
-        </section>
-      )}
-
-      {esJoel && (
-        <section className="space-y-3">
-          <div className="flex items-center gap-2 px-1">
-            <Flag className="w-5 h-5 text-yellow-400" />
-            <h2 className="text-sm font-black text-white uppercase tracking-wider">
-              Mi Campamento
+            <h2 className="text-xl sm:text-2xl font-black text-white uppercase">
+              Tu camino como atleta
             </h2>
-          </div>
 
-          <MiCampamento />
-        </section>
+            <p className="text-xs text-zinc-400 leading-relaxed max-w-2xl">
+              Tu centro de preparación deportiva. Organizá tus objetivos,
+              planificá tus semanas y registrá tu evolución.
+            </p>
+
+            <div className="flex items-center gap-2 text-[10px] font-bold text-yellow-400 uppercase pt-1">
+              <Dumbbell className="w-4 h-4" />
+              Perfil especial de atleta
+            </div>
+          </section>
+
+          <section className="space-y-3">
+            <div className="flex items-center gap-2 px-1">
+              <Flag className="w-5 h-5 text-yellow-400" />
+              <h2 className="text-sm font-black text-white uppercase tracking-wider">
+                Mi Campamento
+              </h2>
+            </div>
+
+            <MiCampamento />
+          </section>
+        </>
       )}
 
       <section className="space-y-3">
