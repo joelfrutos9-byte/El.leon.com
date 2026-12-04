@@ -13,8 +13,8 @@ import {
 const ADMIN_EMAIL = 'joelfrutosdiaz10@gmail.com';
 
 export default function GoogleSheetsConnect({ session }) {
-  const [loading, setLoading] = useState(false);
   const [checking, setChecking] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [accessToken, setAccessToken] = useState(false);
   const [refreshToken, setRefreshToken] = useState(false);
   const [message, setMessage] = useState('');
@@ -22,28 +22,39 @@ export default function GoogleSheetsConnect({ session }) {
   const email = session?.user?.email?.toLowerCase() || '';
   const isAdmin = email === ADMIN_EMAIL.toLowerCase();
 
+  const checkTokens = async () => {
+    const { data, error } = await supabase.auth.getSession();
+
+    if (error) {
+      setMessage('No se pudieron comprobar los permisos.');
+      return;
+    }
+
+    const currentSession = data.session;
+
+    setAccessToken(Boolean(currentSession?.provider_token));
+    setRefreshToken(Boolean(currentSession?.provider_refresh_token));
+  };
+
   useEffect(() => {
     let active = true;
 
-    const checkTokens = async () => {
+    const load = async () => {
       const { data, error } = await supabase.auth.getSession();
 
       if (!active) return;
 
       if (error) {
-        setMessage('No se pudo comprobar la autorización.');
-        setChecking(false);
-        return;
+        setMessage('No se pudieron comprobar los permisos.');
+      } else {
+        setAccessToken(Boolean(data.session?.provider_token));
+        setRefreshToken(Boolean(data.session?.provider_refresh_token));
       }
 
-      const currentSession = data.session;
-
-      setAccessToken(Boolean(currentSession?.provider_token));
-      setRefreshToken(Boolean(currentSession?.provider_refresh_token));
       setChecking(false);
     };
 
-    checkTokens();
+    load();
 
     return () => {
       active = false;
@@ -51,31 +62,26 @@ export default function GoogleSheetsConnect({ session }) {
   }, []);
 
   const connectGoogle = async () => {
-    setMessage('');
     setLoading(true);
+    setMessage('');
 
     try {
-      const { data, error } = await supabase.auth.linkIdentity({
+      const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
           scopes: 'https://www.googleapis.com/auth/spreadsheets.readonly',
           queryParams: {
             access_type: 'offline',
-            prompt: 'consent'
+            prompt: 'consent',
+            login_hint: ADMIN_EMAIL
           },
           redirectTo: window.location.origin
         }
       });
 
       if (error) throw error;
-
-      if (!data?.url) {
-        throw new Error('Google no devolvió la dirección de autorización.');
-      }
-
-      window.location.assign(data.url);
     } catch (error) {
-      setMessage(error.message || 'No se pudo iniciar la conexión.');
+      setMessage(error.message || 'No se pudo solicitar la autorización.');
       setLoading(false);
     }
   };
@@ -94,7 +100,7 @@ export default function GoogleSheetsConnect({ session }) {
             Conexión con Google Sheets
           </h3>
           <p className="text-[10px] text-zinc-500">
-            Diagnóstico de autorización
+            Autorización exclusiva del administrador
           </p>
         </div>
       </div>
@@ -131,9 +137,9 @@ export default function GoogleSheetsConnect({ session }) {
         </div>
       )}
 
-      <p className="text-[11px] text-zinc-500 leading-relaxed">
-        Este diagnóstico solo muestra si existen los permisos. Nunca muestra
-        ni comparte sus valores.
+      <p className="text-xs text-zinc-400 leading-relaxed">
+        Se solicitará acceso de solo lectura a tus planillas de Google.
+        Usá siempre la cuenta administradora indicada.
       </p>
 
       <button
@@ -147,11 +153,13 @@ export default function GoogleSheetsConnect({ session }) {
         ) : (
           <ShieldCheck className="w-4 h-4" />
         )}
-        {loading ? 'Conectando...' : 'Volver a autorizar Google'}
+        {loading ? 'Solicitando permiso...' : 'Autorizar Google Sheets'}
       </button>
 
       {message && (
-        <p className="text-xs text-red-400">{message}</p>
+        <div className="rounded-xl border border-zinc-700 bg-black/50 p-3">
+          <p className="text-xs text-red-300">{message}</p>
+        </div>
       )}
     </section>
   );
