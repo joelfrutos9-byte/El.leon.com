@@ -115,7 +115,7 @@ export default function MiEspacio({ session }) {
         <div className="flex items-center gap-2 px-1">
           <Activity className="w-5 h-5 text-yellow-400" />
           <h2 className="text-sm font-black text-white uppercase tracking-wider">
-            Mi entrenamiento
+            Mis rutinas y entrenamiento
           </h2>
         </div>
 
