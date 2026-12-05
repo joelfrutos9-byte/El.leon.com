@@ -86,7 +86,7 @@ export default function GoogleSheetsConnect({ session }) {
 
     try {
       const { data, error } = await supabase.functions.invoke(
-        'store-google-token',
+        'quick-api',
         {
           body: {
             refresh_token: token
