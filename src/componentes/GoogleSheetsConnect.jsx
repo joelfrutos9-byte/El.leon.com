@@ -7,7 +7,8 @@ import {
   AlertCircle,
   Loader2,
   CheckCircle2,
-  RefreshCw
+  RefreshCw,
+  Save
 } from 'lucide-react';
 
 const ADMIN_EMAIL = 'joelfrutosdiaz10@gmail.com';
@@ -23,6 +24,7 @@ export default function GoogleSheetsConnect({ session }) {
   const [saved, setSaved] = useState(false);
 
   const [message, setMessage] = useState('');
+  const [diagnostic, setDiagnostic] = useState('');
   const [workbooks, setWorkbooks] = useState([]);
 
   const savedTokenRef = useRef('');
@@ -32,20 +34,55 @@ export default function GoogleSheetsConnect({ session }) {
   const isAdmin = email === ADMIN_EMAIL.toLowerCase();
 
   const saveGoogleAuthorization = async (currentSession) => {
+    if (!isAdmin) {
+      setMessage('No tenés autorización para realizar esta operación.');
+      return;
+    }
+
     const token = currentSession?.provider_refresh_token;
+    const supabaseAccessToken = currentSession?.access_token;
 
-    if (!token || !isAdmin) return;
+    setAccessToken(Boolean(currentSession?.provider_token));
+    setRefreshToken(Boolean(token));
 
-    if (
-      savedTokenRef.current === token ||
-      processingTokenRef.current === token
-    ) {
+    setDiagnostic(
+      `Sesión: ${currentSession ? 'Detectada' : 'No detectada'} | ` +
+      `Token de acceso: ${supabaseAccessToken ? 'Disponible' : 'Ausente'} | ` +
+      `Renovación Google: ${token ? 'Disponible' : 'Ausente'}`
+    );
+
+    if (!currentSession) {
+      setMessage('No encontramos una sesión activa de Supabase.');
+      return;
+    }
+
+    if (!supabaseAccessToken) {
+      setMessage('Falta el token de sesión de Supabase. Volvé a iniciar sesión.');
+      return;
+    }
+
+    if (!token) {
+      setSaved(false);
+      setMessage(
+        'Google no entregó el permiso de renovación. Necesitamos volver a autorizar la conexión.'
+      );
+      return;
+    }
+
+    if (savedTokenRef.current === token) {
+      setSaved(true);
+      setMessage('Esta autorización ya fue enviada correctamente.');
+      return;
+    }
+
+    if (processingTokenRef.current === token) {
       return;
     }
 
     processingTokenRef.current = token;
     setSaving(true);
-    setMessage('Guardando autorización de Google...');
+    setSaved(false);
+    setMessage('Enviando autorización a Supabase Vault...');
 
     try {
       const { data, error } = await supabase.functions.invoke(
@@ -53,51 +90,70 @@ export default function GoogleSheetsConnect({ session }) {
         {
           body: {
             refresh_token: token
+          },
+          headers: {
+            Authorization: `Bearer ${supabaseAccessToken}`
           }
         }
       );
 
       if (error) {
-        throw new Error(
-          error.message || 'No se pudo guardar la autorización.'
-        );
+        let detail = error.message || 'Error al comunicarse con Supabase.';
+
+        try {
+          const response = error.context;
+          if (response && typeof response.json === 'function') {
+            const responseData = await response.json();
+            detail = responseData.error || detail;
+          }
+        } catch {
+          // Conservamos el mensaje original.
+        }
+
+        throw new Error(detail);
       }
 
-      if (data?.success === false) {
+      if (!data?.success) {
         throw new Error(
-          data.error || 'No se pudo guardar la autorización.'
+          data?.error || 'Supabase no confirmó el guardado.'
         );
       }
 
       savedTokenRef.current = token;
       setSaved(true);
       setMessage(
-        '¡La autorización de Google se guardó correctamente en Supabase Vault!'
+        data.message ||
+        'La autorización se guardó correctamente en Supabase Vault.'
       );
+
     } catch (error) {
       setSaved(false);
       setMessage(
         error.message || 'No se pudo guardar la autorización.'
       );
+
     } finally {
       processingTokenRef.current = '';
       setSaving(false);
     }
   };
 
+  const retrySave = async () => {
+    setMessage('');
+    setDiagnostic('Comprobando sesión actual...');
+
+    const { data, error } = await supabase.auth.getSession();
+
+    if (error) {
+      setMessage('No se pudo recuperar la sesión: ' + error.message);
+      return;
+    }
+
+    await saveGoogleAuthorization(data.session);
+  };
+
   useEffect(() => {
     let active = true;
-
-    const processSession = async (currentSession) => {
-      if (!active) return;
-
-      setAccessToken(Boolean(currentSession?.provider_token));
-      setRefreshToken(Boolean(currentSession?.provider_refresh_token));
-
-      if (currentSession?.provider_refresh_token) {
-        await saveGoogleAuthorization(currentSession);
-      }
-    };
 
     const loadSession = async () => {
       const { data, error } = await supabase.auth.getSession();
@@ -105,12 +161,16 @@ export default function GoogleSheetsConnect({ session }) {
       if (!active) return;
 
       if (error) {
-        setMessage('No se pudo comprobar la sesión.');
+        setMessage('No se pudo comprobar la sesión: ' + error.message);
+      } else if (data.session) {
+        await saveGoogleAuthorization(data.session);
       } else {
-        await processSession(data.session);
+        setMessage('No hay una sesión activa de Supabase.');
       }
 
-      if (active) setChecking(false);
+      if (active) {
+        setChecking(false);
+      }
     };
 
     loadSession();
@@ -124,7 +184,9 @@ export default function GoogleSheetsConnect({ session }) {
         event === 'USER_UPDATED'
       ) {
         setTimeout(() => {
-          if (active) processSession(newSession);
+          if (active && newSession) {
+            saveGoogleAuthorization(newSession);
+          }
         }, 0);
       }
     });
@@ -137,8 +199,8 @@ export default function GoogleSheetsConnect({ session }) {
 
   const connectGoogle = async () => {
     setLoading(true);
-    setMessage('');
     setSaved(false);
+    setMessage('Redirigiendo a Google para autorizar...');
 
     try {
       const { error } = await supabase.auth.signInWithOAuth({
@@ -155,6 +217,7 @@ export default function GoogleSheetsConnect({ session }) {
       });
 
       if (error) throw error;
+
     } catch (error) {
       setMessage(
         error.message || 'No se pudo solicitar la autorización.'
@@ -177,9 +240,7 @@ export default function GoogleSheetsConnect({ session }) {
       );
 
       if (error) {
-        throw new Error(
-          error.message || 'No se pudo ejecutar el lector.'
-        );
+        throw new Error(error.message || 'No se pudo ejecutar el lector.');
       }
 
       if (!data?.success) {
@@ -189,13 +250,13 @@ export default function GoogleSheetsConnect({ session }) {
       }
 
       setWorkbooks(data.workbooks || []);
-      setMessage(
-        data.message || 'Lectura completada correctamente.'
-      );
+      setMessage(data.message || 'Lectura completada correctamente.');
+
     } catch (error) {
       setMessage(
         error.message || 'Ocurrió un error al leer las planillas.'
       );
+
     } finally {
       setReading(false);
     }
@@ -224,9 +285,7 @@ export default function GoogleSheetsConnect({ session }) {
       <div className="space-y-3">
 
         <div className="flex items-center justify-between text-xs">
-          <span className="text-zinc-300">
-            Permiso de acceso
-          </span>
+          <span className="text-zinc-300">Permiso de acceso</span>
 
           {accessToken ? (
             <span className="text-emerald-400 flex items-center gap-1">
@@ -240,9 +299,7 @@ export default function GoogleSheetsConnect({ session }) {
         </div>
 
         <div className="flex items-center justify-between text-xs">
-          <span className="text-zinc-300">
-            Permiso de renovación
-          </span>
+          <span className="text-zinc-300">Permiso de renovación</span>
 
           {refreshToken ? (
             <span className="text-emerald-400 flex items-center gap-1">
@@ -256,9 +313,7 @@ export default function GoogleSheetsConnect({ session }) {
         </div>
 
         <div className="flex items-center justify-between text-xs">
-          <span className="text-zinc-300">
-            Guardado en Supabase Vault
-          </span>
+          <span className="text-zinc-300">Guardado en Supabase Vault</span>
 
           {saved ? (
             <span className="text-emerald-400 flex items-center gap-1">
@@ -290,9 +345,22 @@ export default function GoogleSheetsConnect({ session }) {
           <ShieldCheck className="w-4 h-4" />
         )}
 
-        {loading
-          ? 'Solicitando permiso...'
-          : 'Autorizar Google Sheets'}
+        {loading ? 'Solicitando permiso...' : 'Autorizar Google Sheets'}
+      </button>
+
+      <button
+        type="button"
+        onClick={retrySave}
+        disabled={checking || saving || loading || reading}
+        className="w-full rounded-xl border border-blue-500/40 bg-blue-500/10 hover:bg-blue-500/20 disabled:opacity-60 text-blue-300 font-black uppercase text-xs py-3.5 flex items-center justify-center gap-2"
+      >
+        {saving ? (
+          <Loader2 className="w-4 h-4 animate-spin" />
+        ) : (
+          <Save className="w-4 h-4" />
+        )}
+
+        {saving ? 'Guardando...' : 'Reintentar guardado en Vault'}
       </button>
 
       <button
@@ -307,9 +375,7 @@ export default function GoogleSheetsConnect({ session }) {
           <RefreshCw className="w-4 h-4" />
         )}
 
-        {reading
-          ? 'Leyendo planillas...'
-          : 'Probar lector automático'}
+        {reading ? 'Leyendo planillas...' : 'Probar lector automático'}
       </button>
 
       {checking && (
@@ -318,15 +384,20 @@ export default function GoogleSheetsConnect({ session }) {
         </p>
       )}
 
-      {saving && (
-        <p className="text-xs text-emerald-300">
-          Guardando autorización de Google...
-        </p>
+      {diagnostic && (
+        <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-3">
+          <p className="text-[10px] font-bold uppercase text-blue-300 mb-1">
+            Diagnóstico de conexión
+          </p>
+          <p className="text-xs text-zinc-300 break-words">
+            {diagnostic}
+          </p>
+        </div>
       )}
 
       {message && (
         <div className="rounded-xl border border-zinc-700 bg-black/50 p-3">
-          <p className="text-xs text-zinc-300">
+          <p className="text-xs text-zinc-300 break-words">
             {message}
           </p>
         </div>
