@@ -1389,6 +1389,70 @@ const visibleContentPosts = useMemo(
                       required
                       placeholder="Ej: Santo Tomé / Rosario / Envíos por Correo Argentino"
                       value={buyerForm.localidad}
+                      
+                      value={buyerForm.localidad}
+                      onChange={(e) =>
+                        setBuyerForm({
+                          ...buyerForm,
+                          localidad: e.target.value
+                        })
+                      }
+                      className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FFD400]"
+                    />
+                  </div>
+
+                  <div className="bg-black p-5 rounded-2xl border border-[#FFD400]/30 space-y-2.5 mt-4">
+                    <span className="text-[#FFD400] font-black uppercase tracking-wider block text-xs">
+                      RESUMEN DE TU PREVENTA
+                    </span>
+
+                    <div className="flex justify-between text-zinc-300">
+                      <span>Producto:</span>
+                      <span className="font-bold text-white">
+                        {selectedProduct.name}
+                      </span>
+                    </div>
+
+                    <div className="flex justify-between text-zinc-300">
+                      <span>Talle:</span>
+                      <span className="font-bold text-white">
+                        {selectedSizes[selectedProduct.id]}
+                      </span>
+                    </div>
+
+                    <div className="flex justify-between text-zinc-300">
+                      <span>Precio Total:</span>
+                      <span className="font-bold text-white font-mono">
+                        {formatCurrency(selectedProduct.price)}
+                      </span>
+                    </div>
+
+                    <div className="flex justify-between text-[#FFD400] font-bold">
+                      <span>Seña Requerida:</span>
+                      <span className="font-mono">
+                        {formatCurrency(selectedProduct.deposit)}
+                      </span>
+                    </div>
+
+                    <div className="flex justify-between text-zinc-400">
+                      <span>Saldo contra entrega:</span>
+                      <span className="font-mono">
+                        {formatCurrency(selectedProduct.balance)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full bg-emerald-500 hover:bg-emerald-400 text-black font-black py-4 rounded-2xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/10"
+                  >
+                    <MessageCircle className="w-4 h-4 fill-black" />
+                    RESERVAR Y ENVIAR POR WHATSAPP
+                  </button>
+                </form>
+              </div>
+            )}
+
 
 {/* 3. CONTENIDO */}
 {activeTab === 'contenido' && (
