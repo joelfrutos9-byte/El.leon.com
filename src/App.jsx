@@ -618,119 +618,285 @@ export default function App() {
           </div>
         )}
 
+        
         {/* 1. INICIO */}
         {activeTab === 'inicio' && (
-          <div className="space-y-12 animate-fade-in">
-            <section className="relative rounded-3xl overflow-hidden border border-zinc-800/90 bg-zinc-950 text-center p-6 sm:p-12">
-              <div className="absolute inset-0 z-0">
-                <img
-                  src="/E-576.jpg"
-                  alt="Joel El León"
-                  className="w-full h-full object-cover object-center opacity-30 filter grayscale"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-transparent" />
-              </div>
+          <div className="space-y-10 sm:space-y-14 animate-fade-in">
 
-              <div className="relative z-10 space-y-5 max-w-2xl mx-auto">
-                <span className="inline-flex items-center gap-2 bg-[#FFD400]/10 border border-[#FFD400]/30 px-3.5 py-1 rounded-full text-[#FFD400] text-xs font-black uppercase tracking-widest">
-                  EL LEÓN
-                </span>
+            {/* PRESENTACIÓN PRINCIPAL */}
+            <section className="relative min-h-[520px] sm:min-h-[600px] flex items-end overflow-hidden rounded-[2rem] border border-zinc-800 bg-zinc-950">
 
-                <h1 className="text-3xl sm:text-5xl font-black text-white uppercase tracking-tight leading-none">
-                  BOXEO. ENTRENAMIENTO.{' '}
-                  <span className="text-[#FFD400]">CAMINO.</span>
-                </h1>
+              <img
+                src="/E-576.jpg"
+                alt="Joel El León"
+                className="absolute inset-0 w-full h-full object-cover object-center grayscale opacity-60"
+              />
 
-                <p className="text-zinc-300 text-xs sm:text-sm leading-relaxed max-w-lg mx-auto font-medium">
-                  "Soy Joel. Estoy construyendo algo nuevo alrededor del boxeo y quiero mostrar todo lo que pase en el camino."
-                </p>
+              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/65 to-black/10" />
+              <div className="absolute inset-0 bg-gradient-to-r from-black/50 via-transparent to-transparent" />
 
-                <div className="pt-3 flex flex-wrap gap-3 justify-center">
-                  <button
-                    onClick={() => handleSelectTab('store')}
-                    className="bg-[#FFD400] hover:bg-yellow-400 text-black font-black px-6 py-3.5 rounded-2xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#FFD400]/10"
-                  >
-                    <ShoppingBag className="w-4 h-4" />
-                    <span>VER LEÓN STORE</span>
-                  </button>
+              <div className="relative z-10 w-full p-6 sm:p-12 space-y-6">
+
+                <div className="inline-flex items-center gap-2 bg-[#FFD400] text-black px-3 py-1.5 rounded-full text-[10px] font-black tracking-[0.2em] uppercase">
+                  <span className="w-1.5 h-1.5 bg-black rounded-full animate-pulse" />
+                  BIENVENIDO A MI MUNDO
+                </div>
+
+                <div className="max-w-3xl space-y-3">
+                  <p className="text-[#FFD400] font-black uppercase tracking-[0.25em] text-xs sm:text-sm">
+                    SOY JOEL.
+                  </p>
+
+                  <h1 className="text-4xl sm:text-6xl md:text-7xl font-black text-white uppercase tracking-tighter leading-[0.95]">
+                    ESTE ES
+                    <br />
+                    MI <span className="text-[#FFD400]">CAMINO.</span>
+                  </h1>
+
+                  <p className="text-zinc-300 text-sm sm:text-base leading-relaxed max-w-xl">
+                    Boxeo, entrenamiento, proyectos y vida real.
+                    Un chico normal intentando construir algo extraordinario.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-3 pt-2">
 
                   <button
                     onClick={() => handleSelectTab('contenido')}
-                    className="bg-zinc-900 hover:bg-zinc-800 text-white font-bold border border-zinc-700/80 px-6 py-3.5 rounded-2xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2"
+                    className="bg-[#FFD400] hover:bg-yellow-400 text-black font-black px-6 py-4 rounded-xl text-xs uppercase tracking-wider flex items-center gap-2 transition-all"
                   >
-                    <Tv className="w-4 h-4 text-[#FFD400]" />
-                    <span>VER CONTENIDO</span>
+                    <Video className="w-4 h-4" />
+                    CONOCÉ MI CAMINO
                   </button>
+
+                  <button
+                    onClick={() => handleSelectTab('store')}
+                    className="bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-white font-black px-6 py-4 rounded-xl text-xs uppercase tracking-wider flex items-center gap-2 transition-all"
+                  >
+                    <ShoppingBag className="w-4 h-4 text-[#FFD400]" />
+                    LEÓN STORE
+                  </button>
+
                 </div>
+              </div>
+
+              <div className="absolute top-5 right-5 hidden sm:block">
+                <span className="text-white/40 font-black text-5xl tracking-tighter">
+                  EL LEÓN
+                </span>
               </div>
             </section>
 
-            <section className="bg-zinc-950 border border-zinc-800/90 rounded-3xl p-6 sm:p-10 space-y-6 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-[#FFD400]/5 rounded-full filter blur-2xl pointer-events-none" />
+            {/* IDENTIDAD */}
+            <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
 
-              <div className="space-y-2">
-                <span className="text-[10px] font-black tracking-widest text-[#FFD400] uppercase bg-[#FFD400]/10 border border-[#FFD400]/20 px-3 py-1 rounded-full">
-                  SOBRE EL PROYECTO
+              <div className="bg-zinc-950 border border-zinc-800 rounded-3xl p-6 sm:p-8 space-y-5">
+                <div className="space-y-2">
+                  <span className="text-[#FFD400] text-[10px] font-black tracking-[0.2em] uppercase">
+                    UN POCO SOBRE MÍ
+                  </span>
+
+                  <h2 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-tight leading-tight">
+                    NO SOY SOLAMENTE
+                    <span className="text-[#FFD400]"> BOXEO.</span>
+                  </h2>
+                </div>
+
+                <p className="text-sm text-zinc-300 leading-relaxed">
+                  Soy Joel. Entreno, compito, doy clases, trabajo y tengo
+                  proyectos que quiero llevar adelante. No tengo todo resuelto
+                  ni sé exactamente hasta dónde voy a llegar.
+                </p>
+
+                <p className="text-sm text-zinc-400 leading-relaxed">
+                  Este espacio es para compartir ese recorrido. Lo bueno,
+                  lo difícil, los entrenamientos, las ideas y todo lo que
+                  sucede entre una cosa y otra.
+                </p>
+
+                <div className="pt-2">
+                  <span className="text-white font-black italic text-lg">
+                    «Un chico normal viviendo una vida de superhéroe».
+                  </span>
+                </div>
+              </div>
+
+              <div className="relative overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 min-h-[280px]">
+                <img
+                  src="/E-576.jpg"
+                  alt="El camino de Joel"
+                  className="absolute inset-0 w-full h-full object-cover object-center grayscale opacity-35"
+                />
+
+                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent" />
+
+                <div className="relative z-10 p-6 sm:p-8 h-full min-h-[280px] flex flex-col justify-end">
+                  <span className="text-[#FFD400] text-[10px] font-black tracking-[0.2em] uppercase">
+                    EL PROCESO
+                  </span>
+
+                  <h3 className="text-3xl sm:text-4xl font-black text-white uppercase leading-none mt-2">
+                    TODAVÍA
+                    <br />
+                    <span className="text-[#FFD400]">HAY MUCHO</span>
+                    <br />
+                    POR HACER.
+                  </h3>
+
+                  <p className="text-xs text-zinc-300 mt-4 max-w-xs">
+                    No se trata solamente de llegar. También importa todo lo
+                    que pasa mientras uno lo intenta.
+                  </p>
+                </div>
+              </div>
+
+            </section>
+
+            {/* HISTORIAL DEPORTIVO */}
+            <section className="space-y-5">
+
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                <div className="space-y-1">
+                  <span className="text-[#FFD400] text-[10px] font-black tracking-[0.2em] uppercase">
+                    MI RECORRIDO DEPORTIVO
+                  </span>
+
+                  <h2 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-tight">
+                    EL BOXEO ES PARTE DE MÍ.
+                  </h2>
+                </div>
+
+                <span className="text-[10px] text-zinc-500 uppercase font-bold">
+                  Desde los 10 años
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+
+                <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-5 space-y-2">
+                  <span className="text-3xl sm:text-4xl font-black text-[#FFD400] font-mono">
+                    +46
+                  </span>
+                  <p className="text-[10px] text-zinc-400 font-black uppercase tracking-wider">
+                    Peleas amateur
+                  </p>
+                </div>
+
+                <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-5 space-y-2">
+                  <span className="text-xl sm:text-2xl font-black text-white uppercase">
+                    CAMPEÓN
+                  </span>
+                  <p className="text-[10px] text-zinc-400 font-black uppercase tracking-wider">
+                    Provincial
+                  </p>
+                </div>
+
+                <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-5 space-y-2">
+                  <span className="text-2xl sm:text-3xl font-black text-[#FFD400]">
+                    3.º
+                  </span>
+                  <p className="text-[10px] text-zinc-400 font-black uppercase tracking-wider">
+                    Puesto nacional
+                  </p>
+                </div>
+
+                <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-5 space-y-2">
+                  <span className="text-2xl sm:text-3xl font-black text-white">
+                    10 AÑOS
+                  </span>
+                  <p className="text-[10px] text-zinc-400 font-black uppercase tracking-wider">
+                    Cuando empezó todo
+                  </p>
+                </div>
+
+              </div>
+            </section>
+
+            {/* ACCESOS PRINCIPALES */}
+            <section className="space-y-5">
+
+              <div className="space-y-1">
+                <span className="text-[#FFD400] text-[10px] font-black tracking-[0.2em] uppercase">
+                  EXPLORÁ
                 </span>
 
-                <h2 className="text-2xl sm:text-4xl font-black text-white uppercase tracking-tight">
-                  ESTOY EMPEZANDO ALGO NUEVO.
+                <h2 className="text-2xl sm:text-3xl font-black text-white uppercase">
+                  ¿QUÉ HAY POR ACÁ?
                 </h2>
               </div>
 
-              <div className="bg-black/60 border border-zinc-800/80 p-6 rounded-2xl space-y-4 text-xs sm:text-sm text-zinc-300 leading-relaxed max-w-2xl">
-                <p className="text-white font-bold text-sm sm:text-base italic">
-                  «No sé cómo va a salir. No sé hasta dónde puede llegar. Pero quiero intentarlo.»
-                </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
-                <p>
-                  El León es un proyecto en construcción. Detrás de la marca no
-                  hay un personaje perfecto ni una corporación: hay un chico
-                  común que entrena todos los días, que trabaja, da clases y
-                  decidió asumir una responsabilidad extraordinaria.
-                </p>
-              </div>
+                <button
+                  onClick={() => handleSelectTab('contenido')}
+                  className="group text-left bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 hover:border-[#FFD400]/50 rounded-3xl p-6 transition-all"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="p-3 rounded-2xl bg-[#FFD400]/10 text-[#FFD400]">
+                      <Video className="w-6 h-6" />
+                    </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-                <div className="bg-zinc-900/80 border border-zinc-800/80 p-4 rounded-2xl text-center space-y-1">
-                  <span className="text-2xl font-black text-[#FFD400] block font-mono">
-                    +44
-                  </span>
-                  <span className="text-[10px] text-zinc-400 font-bold uppercase block">
-                    Peleas Amateur
-                  </span>
-                </div>
+                    <ChevronRight className="w-5 h-5 text-zinc-600 group-hover:text-[#FFD400] group-hover:translate-x-1 transition-all" />
+                  </div>
 
-                <div className="bg-zinc-900/80 border border-zinc-800/80 p-4 rounded-2xl text-center space-y-1">
-                  <span className="text-2xl font-black text-white block font-mono">
-                    Campeón
-                  </span>
-                  <span className="text-[10px] text-zinc-400 font-bold uppercase block">
-                    Regional y Provincial
-                  </span>
-                </div>
+                  <h3 className="text-lg font-black text-white uppercase mt-5">
+                    VIDEOS Y CONTENIDO
+                  </h3>
 
-                <div className="bg-zinc-900/80 border border-zinc-800/80 p-4 rounded-2xl text-center space-y-1">
-                  <span className="text-2xl font-black text-[#FFD400] block font-mono">
-                    3er Puesto
-                  </span>
-                  <span className="text-[10px] text-zinc-400 font-bold uppercase block">
-                    Nacional
-                  </span>
-                </div>
+                  <p className="text-xs text-zinc-400 mt-2 leading-relaxed">
+                    Entrenamientos, vlogs, proyectos y momentos del camino.
+                  </p>
+                </button>
 
-                <div className="bg-zinc-900/80 border border-zinc-800/80 p-4 rounded-2xl text-center space-y-1">
-                  <span className="text-2xl font-black text-white block font-mono">
-                    Peso Gallo
-                  </span>
-                  <span className="text-[10px] text-zinc-400 font-bold uppercase block">
-                    Categoría
-                  </span>
-                </div>
+                <button
+                  onClick={() => handleSelectTab('store')}
+                  className="group text-left bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 hover:border-[#FFD400]/50 rounded-3xl p-6 transition-all"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="p-3 rounded-2xl bg-[#FFD400]/10 text-[#FFD400]">
+                      <ShoppingBag className="w-6 h-6" />
+                    </div>
+
+                    <ChevronRight className="w-5 h-5 text-zinc-600 group-hover:text-[#FFD400] group-hover:translate-x-1 transition-all" />
+                  </div>
+
+                  <h3 className="text-lg font-black text-white uppercase mt-5">
+                    LEÓN STORE
+                  </h3>
+
+                  <p className="text-xs text-zinc-400 mt-2 leading-relaxed">
+                    Indumentaria y productos de la marca El León.
+                  </p>
+                </button>
+
               </div>
             </section>
+
+            {/* CIERRE */}
+            <section className="border-y border-zinc-800 py-8 text-center space-y-3">
+              <span className="text-[#FFD400] text-[10px] font-black tracking-[0.3em] uppercase">
+                ESTO RECIÉN EMPIEZA
+              </span>
+
+              <h2 className="text-2xl sm:text-4xl font-black text-white uppercase tracking-tight">
+                NOS VEMOS EN EL CAMINO.
+              </h2>
+
+              <a
+                href={CONTACT_DATA.instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-xs font-bold text-zinc-400 hover:text-[#FFD400] transition-colors"
+              >
+                <Instagram className="w-4 h-4" />
+                @joelbox_
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </section>
+
           </div>
         )}
+        
 
         {/* 2. LEÓN STORE */}
         {activeTab === 'store' && (
