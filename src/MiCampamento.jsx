@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 
 import { supabase } from './supabaseClient';
+import ImportedRoutines from './ImportedRoutines';
 
 const DIAS = [
   'Lunes',
@@ -70,7 +71,9 @@ function obtenerClaveRutina(tipo) {
 
   if (tipoNormalizado === 'pesas') return 'pesas';
   if (tipoNormalizado === 'bolsa') return 'bolsa';
-  if (tipoNormalizado === 'circuito') return 'circuito';
+  if (tipoNormalizado === 'circuito' || tipoNormalizado === 'circuitos') {
+    return 'circuitos';
+  }
 
   return null;
 }
@@ -78,10 +81,11 @@ function obtenerClaveRutina(tipo) {
 export default function MiCampamento() {
   const [usuario, setUsuario] = useState(null);
   const [campamento, setCampamento] = useState(CAMPAMENTO_INICIAL);
+
   const [linksRutinas, setLinksRutinas] = useState({
     pesas: '',
     bolsa: '',
-    circuito: ''
+    circuitos: ''
   });
 
   const [cargando, setCargando] = useState(true);
@@ -94,8 +98,8 @@ export default function MiCampamento() {
     async function cargarCampamento() {
       try {
         const { data, error } = await supabase.auth.getUser();
-        if (error) throw error;
 
+        if (error) throw error;
         if (!activo) return;
 
         const user = data.user;
@@ -108,7 +112,10 @@ export default function MiCampamento() {
         setLinksRutinas({
           pesas: linksGuardados.pesas || '',
           bolsa: linksGuardados.bolsa || '',
-          circuito: linksGuardados.circuito || ''
+          circuitos:
+            linksGuardados.circuitos ||
+            linksGuardados.circuito ||
+            ''
         });
 
         if (guardado) {
@@ -688,6 +695,9 @@ export default function MiCampamento() {
           </div>
         ))}
       </section>
+
+      {/* RUTINAS IMPORTADAS DESDE GOOGLE SHEETS */}
+      <ImportedRoutines />
 
       {/* GUARDADO */}
       <section className="bg-zinc-950 border border-yellow-400/20 rounded-3xl p-5 space-y-3">
