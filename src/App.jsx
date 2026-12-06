@@ -1389,67 +1389,219 @@ const visibleContentPosts = useMemo(
                       required
                       placeholder="Ej: Santo Tomé / Rosario / Envíos por Correo Argentino"
                       value={buyerForm.localidad}
-                      onChange={(e) =>
-                        setBuyerForm({
-                          ...buyerForm,
-                          localidad: e.target.value
-                        })
-                      }
-                      className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FFD400]"
-                    />
-                  </div>
 
-                  <div className="bg-black p-5 rounded-2xl border border-[#FFD400]/30 space-y-2.5 mt-4">
-                    <span className="text-[#FFD400] font-black uppercase tracking-wider block text-xs">
-                      RESUMEN DE TU PREVENTA
-                    </span>
+{/* 3. CONTENIDO */}
+{activeTab === 'contenido' && (
+  <div className="space-y-8 max-w-3xl mx-auto animate-fade-in">
 
-                    <div className="flex justify-between text-zinc-300">
-                      <span>Producto:</span>
-                      <span className="font-bold text-white">
-                        {selectedProduct.name}
-                      </span>
-                    </div>
+    {/* ENCABEZADO */}
+    <div className="text-center space-y-2">
+      <span className="text-xs font-bold tracking-widest text-[#FFD400] uppercase bg-[#FFD400]/10 border border-[#FFD400]/20 px-3.5 py-1 rounded-full">
+        UNIVERSO DE CONTENIDO
+      </span>
 
-                    <div className="flex justify-between text-zinc-300">
-                      <span>Talle:</span>
-                      <span className="font-bold text-white">
-                        {selectedSizes[selectedProduct.id]}
-                      </span>
-                    </div>
+      <h2 className="text-3xl sm:text-5xl font-black text-white uppercase tracking-tight">
+        SEGUÍ EL CAMINO
+      </h2>
 
-                    <div className="flex justify-between text-zinc-300">
-                      <span>Precio Total:</span>
-                      <span className="font-bold text-white font-mono">
-                        {formatCurrency(selectedProduct.price)}
-                      </span>
-                    </div>
+      <p className="text-xs text-zinc-400">
+        «Acá vas a encontrar todo lo que vaya pasando mientras intento construir esto.»
+      </p>
+    </div>
 
-                    <div className="flex justify-between text-[#FFD400] font-bold">
-                      <span>Seña Requerida:</span>
-                      <span className="font-mono">
-                        {formatCurrency(selectedProduct.deposit)}
-                      </span>
-                    </div>
+    {/* REDES SOCIALES */}
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <a
+        href={CONTACT_DATA.instagramUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="bg-zinc-950 border border-zinc-800 p-5 rounded-3xl flex items-center justify-between hover:border-[#FFD400] transition-all group"
+      >
+        <div className="flex items-center gap-3">
+          <div className="p-3 bg-zinc-900 text-[#FFD400] rounded-2xl group-hover:bg-[#FFD400] group-hover:text-black transition-all">
+            <Instagram className="w-6 h-6" />
+          </div>
 
-                    <div className="flex justify-between text-zinc-400">
-                      <span>Saldo contra entrega:</span>
-                      <span className="font-mono">
-                        {formatCurrency(selectedProduct.balance)}
-                      </span>
-                    </div>
-                  </div>
+          <div>
+            <span className="text-sm font-black text-white uppercase block">
+              INSTAGRAM
+            </span>
+            <span className="text-xs text-zinc-400 font-mono">
+              @joelbox_
+            </span>
+          </div>
+        </div>
 
-                  <button
-                    type="submit"
-                    className="w-full bg-emerald-500 hover:bg-emerald-400 text-black font-black py-4 rounded-2xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/10"
+        <ExternalLink className="w-4 h-4 text-zinc-600 group-hover:text-[#FFD400]" />
+      </a>
+
+      <a
+        href={CONTACT_DATA.youtubeUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="bg-zinc-950 border border-zinc-800 p-5 rounded-3xl flex items-center justify-between hover:border-red-500 transition-all group"
+      >
+        <div className="flex items-center gap-3">
+          <div className="p-3 bg-zinc-900 text-red-500 rounded-2xl group-hover:bg-red-500 group-hover:text-white transition-all">
+            <Youtube className="w-6 h-6" />
+          </div>
+
+          <div>
+            <span className="text-sm font-black text-white uppercase block">
+              YOUTUBE
+            </span>
+            <span className="text-xs text-zinc-400 font-mono">
+              Desde Adentro & Vlogs
+            </span>
+          </div>
+        </div>
+
+        <ExternalLink className="w-4 h-4 text-zinc-600 group-hover:text-red-500" />
+      </a>
+    </div>
+
+    {/* PUBLICACIONES */}
+    <div className="space-y-6 pt-4">
+
+      <div className="space-y-2">
+        <h3 className="text-lg font-black text-white uppercase flex items-center gap-2">
+          <Video className="w-5 h-5 text-[#FFD400]" />
+          DESDE ADENTRO / MI PROCESO
+        </h3>
+
+        <p className="text-xs text-zinc-500">
+          Entrenamientos, competencias, proyectos y todo lo que sucede en el camino.
+        </p>
+      </div>
+
+      {/* CARGANDO */}
+      {cargandoDb ? (
+        <div className="text-center text-xs text-zinc-500 py-12 font-mono">
+          Cargando publicaciones...
+        </div>
+      ) : dbPosts.length > 0 ? (
+        <>
+          {/* FILTROS DE CATEGORÍA */}
+          <div className="flex gap-2 overflow-x-auto pb-3 scrollbar-hide">
+            {contentCategories.map((category) => (
+              <button
+                key={category}
+                onClick={() => setContentCategory(category)}
+                className={`shrink-0 px-4 py-2 rounded-full text-[10px] font-black uppercase tracking-wider border transition-all ${
+                  contentCategory === category
+                    ? 'bg-[#FFD400] text-black border-[#FFD400]'
+                    : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:border-[#FFD400] hover:text-white'
+                }`}
+              >
+                {category}
+              </button>
+            ))}
+          </div>
+
+          {/* PUBLICACIONES FILTRADAS */}
+          {visibleContentPosts.length > 0 ? (
+            <div className="space-y-6">
+              {visibleContentPosts.map((post) => {
+                const embedUrl = getEmbedYoutubeUrl(post.video_url);
+
+                const fecha = post.created_at
+                  ? new Date(post.created_at).toLocaleDateString('es-AR', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric'
+                    })
+                  : 'Reciente';
+
+                return (
+                  <article
+                    key={post.id}
+                    className="bg-zinc-950 border border-zinc-800/90 rounded-3xl overflow-hidden shadow-2xl"
                   >
-                    <MessageCircle className="w-4 h-4 fill-black" />
-                    RESERVAR Y ENVIAR POR WHATSAPP
-                  </button>
-                </form>
-              </div>
-            )}
+                    {/* CABECERA DE PUBLICACIÓN */}
+                    <div className="p-5 flex items-center justify-between border-b border-zinc-900">
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-full bg-[#FFD400] text-black font-black flex items-center justify-center text-xs border border-black">
+                          EL
+                        </div>
+
+                        <div>
+                          <h4 className="text-xs font-black uppercase text-white">
+                            Joel Frutos — @joelbox_
+                          </h4>
+
+                          <p className="text-[10px] text-zinc-500 uppercase font-mono">
+                            {fecha}
+                          </p>
+                        </div>
+                      </div>
+
+                      {post.category && (
+                        <span className="text-[9px] font-black uppercase tracking-wider bg-[#FFD400]/10 text-[#FFD400] border border-[#FFD400]/20 px-2.5 py-1 rounded-full">
+                          {post.category}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* VIDEO */}
+                    {embedUrl && (
+                      <div className="relative aspect-video bg-zinc-900 border-b border-zinc-900 overflow-hidden">
+                        <iframe
+                          src={embedUrl}
+                          title={post.title || 'Video de Joel'}
+                          className="w-full h-full"
+                          allowFullScreen
+                          loading="lazy"
+                        />
+                      </div>
+                    )}
+
+                    {/* TEXTO */}
+                    <div className="p-6 space-y-2">
+                      <h3 className="text-lg font-black uppercase text-white">
+                        {post.title}
+                      </h3>
+
+                      {post.description && (
+                        <p className="text-xs text-zinc-300 leading-relaxed whitespace-pre-line">
+                          {post.description}
+                        </p>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="bg-zinc-950 border border-zinc-800 rounded-3xl p-8 text-center space-y-2">
+              <span className="text-2xl block">📂</span>
+
+              <h4 className="text-sm font-black text-white uppercase">
+                Todavía no hay publicaciones en esta categoría
+              </h4>
+
+              <p className="text-xs text-zinc-400">
+                Probá seleccionando otra categoría.
+              </p>
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="bg-zinc-950 border border-zinc-800 rounded-3xl p-8 text-center space-y-2">
+          <span className="text-2xl block">🎬</span>
+
+          <h4 className="text-sm font-black text-white uppercase">
+            Primeros episodios en producción
+          </h4>
+
+          <p className="text-xs text-zinc-400">
+            Seguí a @joelbox_ en Instagram para no perderte las novedades diarias.
+          </p>
+        </div>
+      )}
+    </div>
+  </div>
+)}
+
 
             {/* CONFIRMACIÓN Y DATOS DE TRANSFERENCIA */}
             {checkoutStep === 'transferencia' && (
