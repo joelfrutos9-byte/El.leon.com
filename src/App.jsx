@@ -83,7 +83,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('inicio');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [storeSubTab, setStoreSubTab] = useState('catalogo');
-
+  const [contentCategory, setContentCategory] = useState('Todos');
   // Tienda y preventa
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [selectedSizes, setSelectedSizes] = useState({});
