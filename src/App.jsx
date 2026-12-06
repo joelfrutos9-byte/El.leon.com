@@ -898,117 +898,210 @@ export default function App() {
         )}
         
 
-        {/* 2. LEÓN STORE */}
-        {activeTab === 'store' && (
-          <div className="space-y-8 animate-fade-in">
-            <div className="text-center space-y-2">
-              <span className="text-xs font-bold tracking-widest text-[#FFD400] uppercase bg-[#FFD400]/10 border border-[#FFD400]/20 px-3.5 py-1 rounded-full">
-                SISTEMA DE PREVENTA OFICIAL
+        
+{/* 2. LEÓN STORE */}
+{activeTab === 'store' && (
+  <div className="space-y-8 animate-fade-in">
+
+    {/* PORTADA DE MARCA */}
+    <section className="relative overflow-hidden rounded-[2rem] border border-zinc-800 bg-zinc-950 min-h-[340px] sm:min-h-[390px] flex items-end">
+      <div className="absolute inset-0 bg-gradient-to-br from-[#FFD400]/10 via-transparent to-black" />
+      <div className="absolute -right-16 -top-20 w-72 h-72 rounded-full border border-[#FFD400]/10" />
+      <div className="absolute -right-8 -top-12 w-56 h-56 rounded-full border border-[#FFD400]/10" />
+
+      <div className="absolute top-6 right-6 sm:top-8 sm:right-10 text-right">
+        <span className="text-[9px] sm:text-[10px] tracking-[0.35em] text-zinc-500 font-black uppercase">
+          EL LEÓN
+        </span>
+        <p className="text-4xl sm:text-6xl font-black text-white/5 italic">
+          STORE
+        </p>
+      </div>
+
+      <div className="relative z-10 p-6 sm:p-10 max-w-2xl space-y-5">
+        <span className="inline-flex items-center gap-2 text-[10px] font-black tracking-[0.25em] uppercase text-[#FFD400]">
+          <span className="w-2 h-2 rounded-full bg-[#FFD400]" />
+          INDUMENTARIA OFICIAL
+        </span>
+
+        <div className="space-y-1">
+          <h2 className="text-5xl sm:text-7xl font-black text-white uppercase tracking-tighter leading-[0.9]">
+            LEÓN
+            <span className="block text-[#FFD400]">STORE.</span>
+          </h2>
+        </div>
+
+        <p className="text-sm sm:text-base text-zinc-300 max-w-md leading-relaxed">
+          No es solamente ropa. Es llevar una identidad, una mentalidad y una forma de vivir.
+        </p>
+
+        <div className="flex flex-wrap items-center gap-3 pt-2">
+          <button
+            onClick={() => {
+              setStoreSubTab('catalogo');
+              setCheckoutStep('catalogo');
+            }}
+            className="bg-[#FFD400] hover:bg-yellow-300 text-black font-black uppercase text-xs tracking-wider px-6 py-4 rounded-xl transition-all"
+          >
+            VER COLECCIÓN →
+          </button>
+
+          <span className="text-[9px] text-zinc-500 font-bold uppercase tracking-widest">
+            PREVENTA / PRODUCCIÓN BAJO PEDIDO
+          </span>
+        </div>
+      </div>
+    </section>
+
+    {/* IDENTIDAD DE MARCA */}
+    <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="sm:col-span-2 bg-zinc-950 border border-zinc-800 rounded-2xl p-5 sm:p-6">
+        <span className="text-[9px] text-[#FFD400] font-black tracking-[0.25em] uppercase">
+          NUESTRA IDENTIDAD
+        </span>
+        <h3 className="text-xl sm:text-2xl text-white font-black uppercase mt-2 leading-tight">
+          HECHO PARA LOS QUE
+          <span className="text-[#FFD400]"> NO AFLOJAN.</span>
+        </h3>
+        <p className="text-xs sm:text-sm text-zinc-400 mt-3 leading-relaxed max-w-lg">
+          León Store nace del camino del entrenamiento, la disciplina y las ganas de ir por más. Una marca con identidad propia.
+        </p>
+      </div>
+
+      <div className="bg-[#FFD400] rounded-2xl p-5 sm:p-6 flex flex-col justify-between min-h-[145px]">
+        <span className="text-[9px] text-black/60 font-black tracking-[0.2em] uppercase">
+          EL CONCEPTO
+        </span>
+        <p className="text-2xl sm:text-3xl text-black font-black uppercase leading-[0.95]">
+          ACTITUD.
+          <br />
+          DISCIPLINA.
+          <br />
+          IDENTIDAD.
+        </p>
+      </div>
+    </section>
+
+    {/* NAVEGACIÓN DE TIENDA */}
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-zinc-800 pb-4">
+        <div>
+          <span className="text-[9px] text-zinc-500 font-black tracking-[0.25em] uppercase">
+            EXPLORÁ LEÓN STORE
+          </span>
+          <h3 className="text-xl font-black text-white uppercase mt-1">
+            LA TIENDA
+          </h3>
+        </div>
+
+        <div className="flex gap-1.5 overflow-x-auto pb-1">
+          {[
+            { id: 'catalogo', label: 'Colección' },
+            { id: 'como-funciona', label: 'Cómo comprar' },
+            { id: 'envios', label: 'Entregas' }
+          ].map((sub) => (
+            <button
+              key={sub.id}
+              onClick={() => setStoreSubTab(sub.id)}
+              className={`whitespace-nowrap px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${
+                storeSubTab === sub.id
+                  ? 'bg-[#FFD400] text-black'
+                  : 'bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-600'
+              }`}
+            >
+              {sub.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+
+    {/* CÓMO FUNCIONA */}
+    {storeSubTab === 'como-funciona' && (
+      <div className="bg-zinc-950 border border-zinc-800 p-5 sm:p-7 rounded-3xl space-y-5 animate-fade-in">
+        <div>
+          <span className="text-[9px] text-[#FFD400] font-black tracking-[0.2em] uppercase">
+            TU COMPRA, PASO A PASO
+          </span>
+          <h3 className="text-xl font-black text-white uppercase mt-1">
+            CÓMO FUNCIONA TU RESERVA
+          </h3>
+          <p className="text-xs text-zinc-500 mt-1">
+            Trabajamos mediante preventa y producción bajo pedido.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[
+            { n: '01', t: 'Elegís tu producto' },
+            { n: '02', t: 'Elegís tu talle' },
+            { n: '03', t: 'Completás tus datos' },
+            { n: '04', t: 'Enviás por WhatsApp' },
+            { n: '05', t: 'Transferís la seña' },
+            { n: '06', t: 'Enviás comprobante' },
+            { n: '07', t: 'Se manda a producir' },
+            { n: '08', t: 'Recibís y pagás el saldo' }
+          ].map((step) => (
+            <div
+              key={step.n}
+              className="bg-zinc-900 p-4 rounded-xl border border-zinc-800 space-y-2"
+            >
+              <span className="text-[#FFD400] font-mono font-black text-lg block">
+                {step.n}
               </span>
-
-              <h2 className="text-3xl sm:text-5xl font-black text-white uppercase tracking-tight">
-                LEÓN STORE
-              </h2>
-
-              <p className="text-xs text-zinc-400 max-w-md mx-auto">
-                Trabajamos mediante PREVENTA / PRODUCCIÓN BAJO PEDIDO.
-              </p>
+              <span className="text-zinc-300 font-bold uppercase text-[10px] leading-relaxed block">
+                {step.t}
+              </span>
             </div>
+          ))}
+        </div>
+      </div>
+    )}
 
-            <div className="flex flex-col sm:flex-row justify-between items-center gap-4 border-b border-zinc-800 pb-4">
-              <div className="flex gap-2 text-xs">
-                {[
-                  { id: 'catalogo', label: 'Catálogo' },
-                  { id: 'como-funciona', label: '¿Cómo funciona?' },
-                  { id: 'envios', label: 'Entregas' }
-                ].map((sub) => (
-                  <button
-                    key={sub.id}
-                    onClick={() => setStoreSubTab(sub.id)}
-                    className={`px-3 py-1 rounded-lg font-bold uppercase transition-all ${
-                      storeSubTab === sub.id
-                        ? 'bg-[#FFD400] text-black font-black'
-                        : 'text-zinc-500 hover:text-zinc-300'
-                    }`}
-                  >
-                    {sub.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+    {/* ENTREGAS */}
+    {storeSubTab === 'envios' && (
+      <div className="bg-zinc-950 border border-zinc-800 p-5 sm:p-7 rounded-3xl space-y-5 animate-fade-in">
+        <div>
+          <span className="text-[9px] text-[#FFD400] font-black tracking-[0.2em] uppercase">
+            RECIBÍ TU PEDIDO
+          </span>
+          <h3 className="text-xl font-black text-white uppercase mt-1">
+            ZONAS DE ENTREGA Y ENVÍOS
+          </h3>
+        </div>
 
-            {storeSubTab === 'como-funciona' && (
-              <div className="bg-zinc-950 border border-zinc-800 p-6 rounded-3xl space-y-4 animate-fade-in">
-                <h3 className="text-lg font-black text-white uppercase text-center">
-                  01 AL 08 — CÓMO FUNCIONA TU RESERVA
-                </h3>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="bg-zinc-900 p-5 rounded-2xl border border-zinc-800 space-y-2">
+            <span className="text-[#FFD400] font-black text-[10px] uppercase tracking-wider">
+              SANTO TOMÉ / SANTA FE
+            </span>
+            <p className="text-xs text-zinc-300 leading-relaxed">
+              Entrega en persona en mano sin costo extra.
+            </p>
+          </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                  {[
-                    { n: '01', t: 'Elegís tu producto' },
-                    { n: '02', t: 'Elegís tu talle' },
-                    { n: '03', t: 'Completás tus datos' },
-                    { n: '04', t: 'Enviás por WhatsApp' },
-                    { n: '05', t: 'Transferís la seña' },
-                    { n: '06', t: 'Enviás comprobante' },
-                    { n: '07', t: 'Se manda a producir' },
-                    { n: '08', t: 'Recibís y pagás el saldo' }
-                  ].map((step) => (
-                    <div
-                      key={step.n}
-                      className="bg-zinc-900 p-3.5 rounded-xl border border-zinc-800 space-y-1"
-                    >
-                      <span className="text-[#FFD400] font-mono font-black text-sm block">
-                        {step.n}
-                      </span>
-                      <span className="text-zinc-300 font-bold uppercase text-[11px] block">
-                        {step.t}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+          <div className="bg-zinc-900 p-5 rounded-2xl border border-zinc-800 space-y-2">
+            <span className="text-[#FFD400] font-black text-[10px] uppercase tracking-wider">
+              ROSARIO
+            </span>
+            <p className="text-xs text-zinc-300 leading-relaxed">
+              Posibilidad de coordinar entrega en punto acordado.
+            </p>
+          </div>
 
-            {storeSubTab === 'envios' && (
-              <div className="bg-zinc-950 border border-zinc-800 p-6 rounded-3xl space-y-4 animate-fade-in text-xs">
-                <h3 className="text-lg font-black text-white uppercase flex items-center gap-2">
-                  <Truck className="w-5 h-5 text-[#FFD400]" />
-                  ZONAS DE ENTREGA Y ENVÍOS
-                </h3>
+          <div className="bg-zinc-900 p-5 rounded-2xl border border-zinc-800 space-y-2">
+            <span className="text-[#FFD400] font-black text-[10px] uppercase tracking-wider">
+              RESTO DEL PAÍS
+            </span>
+            <p className="text-xs text-zinc-300 leading-relaxed">
+              Envío por Correo Argentino. El envío se abona aparte y depende del destino.
+            </p>
+          </div>
+        </div>
+      </div>
+    )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="bg-zinc-900 p-4 rounded-xl border border-zinc-800 space-y-1">
-                    <span className="text-[#FFD400] font-bold block uppercase">
-                      SANTO TOMÉ / SANTA FE
-                    </span>
-                    <p className="text-zinc-300">
-                      Entrega en persona en mano sin costo extra.
-                    </p>
-                  </div>
-
-                  <div className="bg-zinc-900 p-4 rounded-xl border border-zinc-800 space-y-1">
-                    <span className="text-[#FFD400] font-bold block uppercase">
-                      ROSARIO
-                    </span>
-                    <p className="text-zinc-300">
-                      Posibilidad de coordinar entrega en punto acordado.
-                    </p>
-                  </div>
-
-                  <div className="bg-zinc-900 p-4 rounded-xl border border-zinc-800 space-y-1">
-                    <span className="text-[#FFD400] font-bold block uppercase">
-                      RESTO DEL PAÍS
-                    </span>
-                    <p className="text-zinc-300">
-                      Envío por Correo Argentino. El envío se abona aparte y
-                      depende del destino.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
+                      
             {/* CATÁLOGO */}
             {storeSubTab === 'catalogo' && checkoutStep === 'catalogo' && (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
