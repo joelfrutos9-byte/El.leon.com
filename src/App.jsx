@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   ShoppingBag,
@@ -12,6 +11,7 @@ import {
   ShieldCheck,
   Send,
   User,
+  Home,
   LogOut,
   Truck,
   ExternalLink,
@@ -396,7 +396,7 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen bg-black text-zinc-100 font-sans selection:bg-[#FFD400] selection:text-black pb-20 sm:pb-12">
+    <div className="min-h-screen bg-black text-zinc-100 font-sans selection:bg-[#FFD400] selection:text-black pb-28 sm:pb-12">
 
       {/* HEADER PRINCIPAL */}
       <header className="sticky top-0 z-50 bg-black/95 backdrop-blur-md border-b border-zinc-800/80 px-4 py-3">
@@ -472,7 +472,7 @@ export default function App() {
         </div>
 
         {/* NAVEGACIÓN DESKTOP */}
-        <div className="max-w-5xl mx-auto mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+        <div className="hidden sm:flex max-w-5xl mx-auto mt-2.5 items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
           {navTabs.map((item) => {
             const IconComponent = item.icon;
             const isSelected = activeTab === item.id;
@@ -512,9 +512,9 @@ export default function App() {
         </div>
       </header>
 
-      {/* NAVEGACIÓN MÓVIL */}
+      {/* MENÚ DESPLEGABLE */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex flex-col justify-between p-6 overflow-y-auto animate-fade-in">
+        <div className="fixed inset-0 z-[60] bg-black/95 backdrop-blur-xl flex flex-col justify-between p-6 overflow-y-auto animate-fade-in">
           <div>
             <div className="flex justify-between items-center border-b border-zinc-800 pb-4 mb-6">
               <div>
@@ -594,8 +594,7 @@ export default function App() {
       )}
 
       <main className="max-w-5xl mx-auto px-4 pt-6">
-
-        {/* AVISO DE ADMINISTRADOR */}
+                {/* AVISO DE ADMINISTRADOR */}
         {isAdminUser && activeTab !== 'admin' && (
           <div className="mb-6 bg-[#FFD400]/10 border border-[#FFD400]/30 p-4 rounded-2xl flex justify-between items-center gap-3">
             <div className="flex items-center gap-3">
@@ -1268,8 +1267,7 @@ export default function App() {
             )}
           </div>
         )}
-
-        {/* 3. CONTENIDO */}
+                {/* 3. CONTENIDO */}
         {activeTab === 'contenido' && (
           <div className="space-y-8 max-w-3xl mx-auto animate-fade-in">
             <div className="text-center space-y-2">
@@ -1500,6 +1498,68 @@ export default function App() {
         </p>
       </footer>
 
+      {/* NAVEGACIÓN INFERIOR PARA CELULARES */}
+      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-black/95 backdrop-blur-xl border-t border-zinc-800 px-2 pt-2 pb-[env(safe-area-inset-bottom)]">
+        <div className="max-w-lg mx-auto grid grid-cols-4 gap-1">
+          {[
+            {
+              id: 'inicio',
+              label: 'Inicio',
+              icon: Home
+            },
+            {
+              id: 'store',
+              label: 'Tienda',
+              icon: ShoppingBag
+            },
+            {
+              id: 'contenido',
+              label: 'Contenido',
+              icon: Tv
+            },
+            {
+              id: 'espacio',
+              label: session ? 'Mi espacio' : 'Ingresar',
+              icon: User
+            }
+          ].map((item) => {
+            const IconComponent = item.icon;
+            const isSelected = activeTab === item.id;
+
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleSelectTab(item.id)}
+                className={`flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl transition-all ${
+                  isSelected
+                    ? 'text-[#FFD400]'
+                    : 'text-zinc-500 hover:text-zinc-200'
+                }`}
+              >
+                <IconComponent
+                  className={`w-5 h-5 ${
+                    isSelected ? 'stroke-[2.5]' : 'stroke-2'
+                  }`}
+                />
+
+                <span
+                  className={`text-[10px] leading-tight ${
+                    isSelected ? 'font-black' : 'font-semibold'
+                  }`}
+                >
+                  {item.label}
+                </span>
+
+                {isSelected && (
+                  <span className="w-1 h-1 rounded-full bg-[#FFD400]" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
       {/* AUTENTICACIÓN */}
       <AuthModal
         isOpen={isAuthOpen}
@@ -1507,4 +1567,4 @@ export default function App() {
       />
     </div>
   );
-}
+              }
