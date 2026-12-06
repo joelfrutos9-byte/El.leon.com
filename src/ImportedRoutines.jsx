@@ -16,42 +16,31 @@ import {
 import { supabase } from './supabaseClient';
 
 const SECTION_CONFIG = [
-  {
-    id: 'pesas',
-    title: 'Pesas',
-    subtitle: 'Fuerza y desarrollo físico',
-    icon: Dumbbell
-  },
-  {
-    id: 'resistencia',
-    title: 'Resistencia',
-    subtitle: 'Pasadas de velocidad y capacidad aeróbica',
-    icon: Activity
-  },
-  {
-    id: 'bolsa',
-    title: 'Bolsa',
-    subtitle: 'Trabajo técnico y específico',
-    icon: Timer
-  },
-  {
-    id: 'circuitos',
-    title: 'Circuitos',
-    subtitle: 'Trabajo físico complementario',
-    icon: Zap
-  }
+  { id: 'pesas', title: 'Pesas', icon: Dumbbell },
+  { id: 'resistencia', title: 'Resistencia', icon: Activity },
+  { id: 'bolsa', title: 'Bolsa', icon: Timer },
+  { id: 'circuitos', title: 'Circuitos', icon: Zap }
 ];
 
 const textValue = value => {
   if (value === null || value === undefined || value === '') return '—';
+
   if (Array.isArray(value)) {
     return value.length ? value.join(' / ') : '—';
   }
+
   return String(value);
 };
 
 function Info({ label, value }) {
-  if (value === null || value === undefined || value === '') return null;
+  if (
+    value === null ||
+    value === undefined ||
+    value === '' ||
+    (Array.isArray(value) && value.length === 0)
+  ) {
+    return null;
+  }
 
   return (
     <div className="rounded-lg bg-black/30 border border-zinc-800 p-2">
@@ -93,21 +82,10 @@ function ExerciseCard({ exercise, index }) {
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        {exercise.sets !== undefined && (
-          <Info label="Series" value={exercise.sets} />
-        )}
-
-        {exercise.repetitions !== undefined && (
-          <Info label="Repeticiones" value={exercise.repetitions} />
-        )}
-
-        {exercise.kilograms !== undefined && (
-          <Info label="Carga (kg)" value={exercise.kilograms} />
-        )}
-
-        {exercise.rir !== undefined && exercise.rir !== null && (
-          <Info label="RIR" value={exercise.rir} />
-        )}
+        <Info label="Series" value={exercise.sets} />
+        <Info label="Repeticiones" value={exercise.repetitions} />
+        <Info label="Carga (kg)" value={exercise.kilograms} />
+        <Info label="RIR" value={exercise.rir} />
       </div>
 
       {exercise.time && (
@@ -191,33 +169,26 @@ function PesasSection({ weeks }) {
           </summary>
 
           <div className="p-3 pt-0 space-y-3">
-            {(week.sessions || []).map((session, sessionIndex) => (
+            {(week.days || []).map((day, dayIndex) => (
               <div
-                key={`pesas-session-${session.sourceRow ?? sessionIndex}`}
+                key={`pesas-day-${day.day ?? dayIndex}`}
                 className="rounded-xl border border-zinc-800 bg-zinc-950 p-3 space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <h5 className="text-sm font-black uppercase text-yellow-400">
-                      {session.day || `Día ${sessionIndex + 1}`}
-                    </h5>
-                    {session.date && (
-                      <p className="text-[10px] text-zinc-500 mt-1">
-                        {session.date}
-                      </p>
-                    )}
-                  </div>
+                  <h5 className="text-sm font-black uppercase text-yellow-400">
+                    {day.label || `Día ${day.day ?? dayIndex + 1}`}
+                  </h5>
 
-                  {session.sessionType && (
+                  {day.sessionType && (
                     <span className="text-[9px] rounded-full bg-zinc-900 px-2 py-1 text-zinc-400">
-                      {session.sessionType}
+                      {day.sessionType}
                     </span>
                   )}
                 </div>
 
-                {(session.exercises || []).length > 0 ? (
+                {(day.exercises || []).length > 0 ? (
                   <div className="space-y-2">
-                    {session.exercises.map((exercise, index) => (
+                    {day.exercises.map((exercise, index) => (
                       <ExerciseCard
                         key={`pesas-ex-${exercise.sourceRow ?? index}`}
                         exercise={exercise}
@@ -528,6 +499,8 @@ export default function ImportedRoutines() {
         circuitos: []
       };
 
+      let latestUpdate = '';
+
       (data || []).forEach(record => {
         const parsed = record.parsed_data || {};
         const source = parsed.routines || {};
@@ -554,14 +527,16 @@ export default function ImportedRoutines() {
             : [];
         }
 
-        if (record.updated_at) {
-          if (!updatedAt || record.updated_at > updatedAt) {
-            setUpdatedAt(record.updated_at);
-          }
+        if (
+          record.updated_at &&
+          (!latestUpdate || record.updated_at > latestUpdate)
+        ) {
+          latestUpdate = record.updated_at;
         }
       });
 
       setRoutines(next);
+      setUpdatedAt(latestUpdate);
     } catch (err) {
       console.error('Error cargando rutinas importadas:', err);
       setError(err.message || 'No se pudieron cargar las rutinas.');
@@ -569,7 +544,7 @@ export default function ImportedRoutines() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [updatedAt]);
+  }, []);
 
   useEffect(() => {
     loadRoutines();
