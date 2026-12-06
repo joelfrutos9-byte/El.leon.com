@@ -112,10 +112,35 @@ export default function App() {
     userRole === 'profesor' &&
     session.user?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
 
-  const productsList = useMemo(
-    () => (dbProducts.length > 0 ? dbProducts : DEFAULT_PRODUCTS),
-    [dbProducts]
-  );
+   // Productos disponibles
+const productsList = useMemo(
+  () => (dbProducts.length > 0 ? dbProducts : DEFAULT_PRODUCTS),
+  [dbProducts]
+);
+
+// Categorías automáticas de Contenido
+const contentCategories = useMemo(
+  () => [
+    'Todos',
+    ...new Set(
+      dbPosts
+        .map((post) => post.category)
+        .filter(Boolean)
+    )
+  ],
+  [dbPosts]
+);
+
+// Publicaciones según la categoría seleccionada
+const visibleContentPosts = useMemo(
+  () =>
+    contentCategory === 'Todos'
+      ? dbPosts
+      : dbPosts.filter(
+          (post) => post.category === contentCategory
+        ),
+  [dbPosts, contentCategory]
+);
 
   // Perfil del usuario
   const fetchUserProfile = useCallback(async (currentSession) => {
