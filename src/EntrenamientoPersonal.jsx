@@ -42,13 +42,19 @@ const inputClass =
 
 export default function EntrenamientoPersonal() {
   const [usuario, setUsuario] = useState(null);
+
   const [links, setLinks] = useState(LINKS_INICIALES);
   const [linksEditados, setLinksEditados] = useState(LINKS_INICIALES);
+
   const [cargandoLinks, setCargandoLinks] = useState(true);
   const [guardandoLinks, setGuardandoLinks] = useState(false);
   const [mensajeLinks, setMensajeLinks] = useState('');
 
   const contenedorRutinas = useRef(null);
+
+  // ================================================
+  // CARGAR ENLACES GUARDADOS
+  // ================================================
 
   useEffect(() => {
     let activo = true;
@@ -56,9 +62,11 @@ export default function EntrenamientoPersonal() {
     async function cargarLinks() {
       try {
         const { data, error } = await supabase.auth.getUser();
+
         if (error) throw error;
 
         const user = data?.user || null;
+
         if (!activo) return;
 
         setUsuario(user);
@@ -92,33 +100,47 @@ export default function EntrenamientoPersonal() {
     };
   }, []);
 
-  // Actualiza los enlaces de las tarjetas de Pesas y Bolsa
-  // que ya existen dentro del componente Entrenamiento.
+  // ================================================
+  // CONECTAR LOS ENLACES CON LAS TARJETAS
+  // ================================================
+
   useEffect(() => {
     const contenedor = contenedorRutinas.current;
+
     if (!contenedor) return;
 
     const actualizarDestinos = () => {
       const botones = contenedor.querySelectorAll('a');
 
       botones.forEach(boton => {
-        if (
-          !boton.textContent?.toUpperCase().includes('ABRIR MI RUTINA')
-        ) {
-          return;
-        }
+        const texto = boton.textContent?.toUpperCase() || '';
+
+        // Reconoce el texto nuevo y el anterior.
+        const esBotonRutina =
+          texto.includes('ABRIR PLANIFICACIÓN') ||
+          texto.includes('ABRIR MI RUTINA');
+
+        if (!esBotonRutina) return;
 
         const tarjeta = boton.closest('article');
 
         const titulo = tarjeta
           ?.querySelector('h4')
-          ?.textContent?.trim()
+          ?.textContent
+          ?.trim()
           ?.toLowerCase();
 
-        if (titulo === 'pesas' && links.pesas) {
+        if (!titulo) return;
+
+        // Pesas y Resistencia comparten documento.
+        if (
+          (titulo === 'pesas' || titulo === 'resistencia') &&
+          links.pesas
+        ) {
           boton.href = links.pesas;
         }
 
+        // Bolsa tiene su propio documento.
         if (titulo === 'bolsa' && links.bolsa) {
           boton.href = links.bolsa;
         }
@@ -127,7 +149,9 @@ export default function EntrenamientoPersonal() {
 
     actualizarDestinos();
 
-    const observador = new MutationObserver(actualizarDestinos);
+    const observador = new MutationObserver(() => {
+      actualizarDestinos();
+    });
 
     observador.observe(contenedor, {
       childList: true,
@@ -136,6 +160,10 @@ export default function EntrenamientoPersonal() {
 
     return () => observador.disconnect();
   }, [links]);
+
+  // ================================================
+  // MODIFICAR ENLACES
+  // ================================================
 
   const cambiarLink = (tipo, valor) => {
     setLinksEditados(actuales => ({
@@ -146,11 +174,19 @@ export default function EntrenamientoPersonal() {
     setMensajeLinks('');
   };
 
+  // ================================================
+  // GUARDAR ENLACES
+  // ================================================
+
   const guardarLinks = async evento => {
     evento.preventDefault();
+
     setMensajeLinks('');
 
-    if (!usuario || usuario.email?.toLowerCase() !== ADMIN_EMAIL) {
+    if (
+      !usuario ||
+      usuario.email?.toLowerCase() !== ADMIN_EMAIL
+    ) {
       setMensajeLinks(
         'No tenés permisos para modificar estas rutinas.'
       );
@@ -166,7 +202,7 @@ export default function EntrenamientoPersonal() {
 
     if (!pesasValido || !bolsaValido || !circuitoValido) {
       setMensajeLinks(
-        'Revisá los enlaces. Deben ser documentos de Google Sheets. Circuito puede quedar vacío hasta que tengas su documento.'
+        'Revisá los enlaces. Deben ser documentos de Google Sheets. Circuitos puede quedar vacío hasta que tengas su documento.'
       );
       return;
     }
@@ -189,15 +225,13 @@ export default function EntrenamientoPersonal() {
 
       if (error) throw error;
 
+      const metadata =
+        data.user.user_metadata?.personal_routine_links || {};
+
       const nuevosLinks = {
-        pesas:
-          data.user.user_metadata?.personal_routine_links?.pesas ||
-          nuevosDatos.pesas,
-        bolsa:
-          data.user.user_metadata?.personal_routine_links?.bolsa ||
-          nuevosDatos.bolsa,
-        circuito:
-          data.user.user_metadata?.personal_routine_links?.circuito || ''
+        pesas: metadata.pesas || nuevosDatos.pesas,
+        bolsa: metadata.bolsa || nuevosDatos.bolsa,
+        circuito: metadata.circuito || ''
       };
 
       setUsuario(data.user);
@@ -216,10 +250,17 @@ export default function EntrenamientoPersonal() {
     }
   };
 
-  const esAdmin = usuario?.email?.toLowerCase() === ADMIN_EMAIL;
+  const esAdmin =
+    usuario?.email?.toLowerCase() === ADMIN_EMAIL;
+
+  // ================================================
+  // INTERFAZ
+  // ================================================
 
   return (
     <div className="space-y-5">
+
+      {/* ADMINISTRACIÓN DE RUTINAS */}
 
       {esAdmin && (
         <section className="bg-zinc-950 border border-yellow-400/25 rounded-3xl p-5 sm:p-6 space-y-4">
@@ -233,6 +274,7 @@ export default function EntrenamientoPersonal() {
               <h3 className="text-sm font-black uppercase text-white">
                 Administrar mis rutinas
               </h3>
+
               <p className="text-[11px] text-zinc-500 mt-1">
                 Pegá los enlaces de tus planillas de Google Sheets.
               </p>
@@ -250,17 +292,23 @@ export default function EntrenamientoPersonal() {
               <div>
                 <label className="flex items-center gap-2 text-[11px] text-zinc-300 font-bold uppercase mb-2">
                   <Dumbbell className="w-4 h-4 text-yellow-400" />
-                  Rutina de pesas
+                  Pesas y Resistencia
                 </label>
 
                 <input
                   type="url"
                   value={linksEditados.pesas}
-                  onChange={e => cambiarLink('pesas', e.target.value)}
+                  onChange={e =>
+                    cambiarLink('pesas', e.target.value)
+                  }
                   placeholder="Link de Google Sheets"
                   required
                   className={inputClass}
                 />
+
+                <p className="text-[10px] text-zinc-600 mt-2">
+                  Este mismo documento se utiliza para pesas y pasadas de resistencia.
+                </p>
               </div>
 
               <div>
@@ -272,7 +320,9 @@ export default function EntrenamientoPersonal() {
                 <input
                   type="url"
                   value={linksEditados.bolsa}
-                  onChange={e => cambiarLink('bolsa', e.target.value)}
+                  onChange={e =>
+                    cambiarLink('bolsa', e.target.value)
+                  }
                   placeholder="Link de Google Sheets"
                   required
                   className={inputClass}
@@ -282,20 +332,21 @@ export default function EntrenamientoPersonal() {
               <div>
                 <label className="flex items-center gap-2 text-[11px] text-zinc-300 font-bold uppercase mb-2">
                   <Activity className="w-4 h-4 text-yellow-400" />
-                  Rutina de circuito
+                  Rutina de circuitos
                 </label>
 
                 <input
                   type="url"
                   value={linksEditados.circuito}
-                  onChange={e => cambiarLink('circuito', e.target.value)}
-                  placeholder="Pegá acá el documento de Circuito"
+                  onChange={e =>
+                    cambiarLink('circuito', e.target.value)
+                  }
+                  placeholder="Pegá acá el documento de Circuitos"
                   className={inputClass}
                 />
 
                 <p className="text-[10px] text-zinc-600 mt-2">
-                  El mismo documento se utilizará para los circuitos
-                  del martes y del jueves.
+                  Un mismo documento para los circuitos del martes y jueves.
                 </p>
               </div>
 
@@ -331,12 +382,16 @@ export default function EntrenamientoPersonal() {
         </section>
       )}
 
+      {/* DOCUMENTO DE CIRCUITOS */}
+
       {esAdmin && (
         <section className="bg-zinc-950 border border-zinc-800 rounded-3xl p-5 space-y-3">
+
           <div className="flex items-center gap-2">
             <Activity className="w-5 h-5 text-yellow-400" />
+
             <h3 className="text-sm font-black uppercase text-white">
-              Mi documento de Circuito
+              Mi documento de Circuitos
             </h3>
           </div>
 
@@ -349,8 +404,9 @@ export default function EntrenamientoPersonal() {
             >
               <div>
                 <p className="text-xs font-bold text-white">
-                  Rutina de Circuito
+                  Rutina de Circuitos
                 </p>
+
                 <p className="text-[10px] text-zinc-500 mt-1">
                   Documento compartido para martes y jueves.
                 </p>
@@ -360,12 +416,13 @@ export default function EntrenamientoPersonal() {
             </a>
           ) : (
             <p className="text-xs text-zinc-500 bg-zinc-900 rounded-xl p-4">
-              Todavía no cargaste el documento. Cuando tengas el
-              Google Sheets, pegá su enlace en Administrar mis rutinas.
+              Todavía no cargaste el documento. Cuando tengas el Google Sheets, pegá su enlace en Administrar mis rutinas.
             </p>
           )}
         </section>
       )}
+
+      {/* ENTRENAMIENTO */}
 
       <div ref={contenedorRutinas}>
         <Entrenamiento />
