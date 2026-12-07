@@ -1,10 +1,26 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Activity, CalendarDays, CheckCircle2, Clock3, Dumbbell,
-  ExternalLink, Flame, History, Loader2, Plus, Save, Timer,
-  Trash2, TrendingUp, X, BarChart3, Target, RefreshCw
+  Activity,
+  CalendarDays,
+  CheckCircle2,
+  Clock3,
+  Dumbbell,
+  ExternalLink,
+  Flame,
+  History,
+  Loader2,
+  Plus,
+  RefreshCw,
+  Save,
+  Target,
+  Timer,
+  Trash2,
+  TrendingUp,
+  Zap,
+  X
 } from 'lucide-react';
+
 import { supabase } from './supabaseClient';
 
 // =====================================================
@@ -16,21 +32,52 @@ const RUTINAS = [
     id: 'pesas',
     nombre: 'Pesas',
     descripcion: 'Fuerza y preparación física',
-    url: 'https://docs.google.com/spreadsheets/d/1zU0ZdVQufqwAa-KolwznDg0KpSu9-TW2emGF8nvQGHg/edit?usp=drivesdk',
-    icono: Dumbbell
+    icono: Dumbbell,
+    url: 'https://docs.google.com/spreadsheets/d/1zU0ZdVQufqwAa-KolwznDg0KpSu9-TW2emGF8nvQGHg/edit?usp=drivesdk'
+  },
+  {
+    id: 'resistencia',
+    nombre: 'Resistencia',
+    descripcion: 'Pasadas de velocidad y resistencia',
+    icono: Activity,
+    url: 'https://docs.google.com/spreadsheets/d/1zU0ZdVQufqwAa-KolwznDg0KpSu9-TW2emGF8nvQGHg/edit?usp=drivesdk'
   },
   {
     id: 'bolsa',
     nombre: 'Bolsa',
-    descripcion: 'Rounds, técnica y resistencia',
-    url: 'https://docs.google.com/spreadsheets/d/1fGP_SLwsMdSaj_1sMEqeyqQv8-9mUz4I/edit?usp=drivesdk&ouid=111845954219088078552&rtpof=true&sd=true',
-    icono: Timer
+    descripcion: 'Rounds, técnica y ritmo',
+    icono: Timer,
+    url: 'https://docs.google.com/spreadsheets/d/1fGP_SLwsMdSaj_1sMEqeyqQv8-9mUz4I/edit?usp=drivesdk&ouid=111845954219088078552&rtpof=true&sd=true'
+  },
+  {
+    id: 'circuitos',
+    nombre: 'Circuitos',
+    descripcion: 'Fuerza, potencia y capacidad física',
+    icono: Zap,
+    url: null
+  },
+  {
+    id: 'sparring',
+    nombre: 'Sparring',
+    descripcion: 'Guanteo y ritmo de combate',
+    icono: Target,
+    url: null
   }
 ];
 
+const ETIQUETAS = {
+  pesas: 'Pesas',
+  resistencia: 'Resistencia',
+  bolsa: 'Bolsa',
+  circuitos: 'Circuitos',
+  sparring: 'Sparring'
+};
+
 const hoy = () => {
   const fecha = new Date();
-  const local = new Date(fecha.getTime() - fecha.getTimezoneOffset() * 60000);
+  const local = new Date(
+    fecha.getTime() - fecha.getTimezoneOffset() * 60000
+  );
   return local.toISOString().slice(0, 10);
 };
 
@@ -38,15 +85,21 @@ const fechaLocal = fecha => new Date(`${fecha}T12:00:00`);
 
 const formatoFecha = fecha => {
   if (!fecha) return 'Sin fecha';
+
   return fechaLocal(fecha).toLocaleDateString('es-AR', {
-    day: '2-digit', month: 'short', year: 'numeric'
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric'
   });
 };
 
-const formatoCorto = fecha =>
-  fechaLocal(fecha).toLocaleDateString('es-AR', {
-    day: '2-digit', month: '2-digit'
-  });
+const formatoDuracion = segundos => {
+  const total = Number(segundos || 0);
+  const minutos = Math.floor(total / 60);
+  const resto = total % 60;
+
+  return `${minutos}:${String(resto).padStart(2, '0')}`;
+};
 
 const nuevoEjercicio = () => ({
   exercise_name: '',
@@ -69,273 +122,76 @@ const clasesInput =
   'w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-3 text-white placeholder:text-zinc-600 focus:outline-none focus:border-yellow-400';
 
 const clasesLabel =
-  'block text-[11px] text-zinc-400 font-bold uppercase mb-2';
-
-const obtenerLunes = fecha => {
-  const dia = new Date(fecha);
-  dia.setHours(12, 0, 0, 0);
-  const diferencia = (dia.getDay() + 6) % 7;
-  dia.setDate(dia.getDate() - diferencia);
-  return dia;
-};
-
-const claveFecha = fecha => {
-  const anio = fecha.getFullYear();
-  const mes = String(fecha.getMonth() + 1).padStart(2, '0');
-  const dia = String(fecha.getDate()).padStart(2, '0');
-  return `${anio}-${mes}-${dia}`;
-};
-
-const obtenerSemanas = (cantidad = 8) => {
-  const lunesActual = obtenerLunes(new Date());
-
-  return Array.from({ length: cantidad }, (_, indice) => {
-    const lunes = new Date(lunesActual);
-    lunes.setDate(lunes.getDate() - (cantidad - 1 - indice) * 7);
-
-    const domingo = new Date(lunes);
-    domingo.setDate(domingo.getDate() + 6);
-
-    return {
-      clave: claveFecha(lunes),
-      inicio: lunes,
-      fin: domingo,
-      etiqueta: `${String(lunes.getDate()).padStart(2, '0')}/${String(
-        lunes.getMonth() + 1
-      ).padStart(2, '0')}`
-    };
-  });
-};
+  'block text-[10px] text-zinc-400 font-bold uppercase tracking-wider mb-2';
 
 // =====================================================
-// GRÁFICO DE LÍNEAS
+// COMPONENTES VISUALES
 // =====================================================
 
-function GraficoLinea({
-  titulo,
-  descripcion,
-  datos,
-  color = '#facc15',
-  unidad = ''
-}) {
-  const valores = datos.map(dato => Number(dato.valor) || 0);
-  const maximo = Math.max(...valores, 1);
-
-  const ancho = 600;
-  const alto = 230;
-  const izquierda = 48;
-  const derecha = 580;
-  const arriba = 24;
-  const abajo = 170;
-
-  const puntos = datos.map((dato, indice) => {
-    const x = datos.length === 1
-      ? (izquierda + derecha) / 2
-      : izquierda + (indice / (datos.length - 1)) * (derecha - izquierda);
-
-    const y = abajo - (Number(dato.valor || 0) / maximo) * (abajo - arriba);
-    return { x, y, ...dato };
-  });
-
-  const linea = puntos
-    .map((punto, indice) =>
-      `${indice === 0 ? 'M' : 'L'} ${punto.x} ${punto.y}`
-    )
-    .join(' ');
-
-  const area = puntos.length
-    ? `${linea} L ${puntos[puntos.length - 1].x} ${abajo} L ${puntos[0].x} ${abajo} Z`
-    : '';
-
-  const hayDatos = valores.some(valor => valor > 0);
-
+function TarjetaEstadistica({ icono: Icono, valor, etiqueta }) {
   return (
-    <article className="bg-zinc-950 border border-zinc-800 rounded-3xl p-4 sm:p-5 space-y-3">
-      <div>
-        <h4 className="font-black uppercase text-sm">{titulo}</h4>
-        <p className="text-[11px] text-zinc-500 mt-1">{descripcion}</p>
-      </div>
-
-      {!hayDatos ? (
-        <div className="h-48 flex flex-col items-center justify-center text-zinc-600 gap-2">
-          <BarChart3 className="w-8 h-8" />
-          <p className="text-xs">Todavía no hay datos suficientes.</p>
-        </div>
-      ) : (
-        <div className="w-full overflow-hidden">
-          <svg
-            viewBox={`0 0 ${ancho} ${alto}`}
-            className="w-full h-auto"
-            role="img"
-            aria-label={titulo}
-          >
-            {[0, 1, 2, 3].map(nivel => {
-              const y = arriba + (nivel / 3) * (abajo - arriba);
-              return (
-                <line
-                  key={nivel}
-                  x1={izquierda}
-                  y1={y}
-                  x2={derecha}
-                  y2={y}
-                  stroke="#27272a"
-                  strokeDasharray="5 5"
-                />
-              );
-            })}
-
-            <path d={area} fill={color} opacity="0.10" />
-            <path
-              d={linea}
-              fill="none"
-              stroke={color}
-              strokeWidth="4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-
-            {puntos.map((punto, indice) => (
-              <g key={indice}>
-                <circle
-                  cx={punto.x}
-                  cy={punto.y}
-                  r="5"
-                  fill={color}
-                  stroke="#09090b"
-                  strokeWidth="3"
-                />
-                <text
-                  x={punto.x}
-                  y={punto.y - 13}
-                  fill="#fafafa"
-                  fontSize="12"
-                  textAnchor="middle"
-                  fontWeight="bold"
-                >
-                  {punto.valor}{unidad}
-                </text>
-                <text
-                  x={punto.x}
-                  y="198"
-                  fill="#71717a"
-                  fontSize="11"
-                  textAnchor="middle"
-                >
-                  {punto.etiqueta}
-                </text>
-              </g>
-            ))}
-          </svg>
-        </div>
-      )}
+    <article className="bg-zinc-950 border border-zinc-800 rounded-2xl p-4">
+      <Icono className="w-5 h-5 text-yellow-400 mb-3" />
+      <p className="text-2xl font-black text-white">{valor}</p>
+      <p className="text-[10px] text-zinc-500 font-bold uppercase mt-1">
+        {etiqueta}
+      </p>
     </article>
   );
 }
 
-// =====================================================
-// GRÁFICO DE BARRAS
-// =====================================================
-
-function GraficoBarras({
-  titulo,
-  descripcion,
-  datos,
-  unidad = 'kg'
-}) {
+function GraficoSemanal({ datos }) {
   const maximo = Math.max(
-    ...datos.map(dato => Number(dato.valor) || 0),
+    ...datos.map(dato => dato.valor),
     1
   );
 
-  const hayDatos = datos.some(dato => Number(dato.valor) > 0);
-
-  const ancho = 600;
-  const alto = 230;
-  const izquierda = 28;
-  const base = 170;
-  const espacio = 600 / Math.max(datos.length, 1);
-  const anchoBarra = Math.min(38, espacio * 0.55);
-
   return (
-    <article className="bg-zinc-950 border border-zinc-800 rounded-3xl p-4 sm:p-5 space-y-3">
+    <div className="bg-zinc-950 border border-zinc-800 rounded-3xl p-5 space-y-4">
       <div>
-        <h4 className="font-black uppercase text-sm">{titulo}</h4>
-        <p className="text-[11px] text-zinc-500 mt-1">{descripcion}</p>
+        <h3 className="font-black text-sm uppercase">
+          Actividad semanal
+        </h3>
+        <p className="text-[11px] text-zinc-500 mt-1">
+          Sesiones registradas durante las últimas ocho semanas.
+        </p>
       </div>
 
-      {!hayDatos ? (
-        <div className="h-48 flex flex-col items-center justify-center text-zinc-600 gap-2">
-          <BarChart3 className="w-8 h-8" />
-          <p className="text-xs">Todavía no hay datos suficientes.</p>
-        </div>
-      ) : (
-        <div className="w-full overflow-hidden">
-          <svg
-            viewBox={`0 0 ${ancho} ${alto}`}
-            className="w-full h-auto"
-            role="img"
-            aria-label={titulo}
+      <div className="flex items-end gap-2 h-36">
+        {datos.map(dato => (
+          <div
+            key={dato.clave}
+            className="flex-1 h-full flex flex-col items-center justify-end gap-2 min-w-0"
           >
-            {[0, 1, 2, 3].map(nivel => {
-              const y = 24 + (nivel / 3) * (base - 24);
-              return (
-                <line
-                  key={nivel}
-                  x1={izquierda}
-                  y1={y}
-                  x2="580"
-                  y2={y}
-                  stroke="#27272a"
-                  strokeDasharray="5 5"
-                />
-              );
-            })}
+            <span className="text-[10px] text-zinc-400 font-bold">
+              {dato.valor || ''}
+            </span>
 
-            {datos.map((dato, indice) => {
-              const valor = Number(dato.valor) || 0;
-              const altura = (valor / maximo) * 140;
-              const x = espacio * indice + (espacio - anchoBarra) / 2;
-              const y = base - altura;
+            <div className="w-full h-24 flex items-end">
+              <div
+                className="w-full rounded-t-md bg-yellow-400 transition-all"
+                style={{
+                  height: `${Math.max((dato.valor / maximo) * 100, dato.valor ? 5 : 0)}%`
+                }}
+              />
+            </div>
 
-              return (
-                <g key={indice}>
-                  <rect
-                    x={x}
-                    y={y}
-                    width={anchoBarra}
-                    height={Math.max(altura, 1)}
-                    rx="6"
-                    fill="#facc15"
-                    opacity="0.9"
-                  />
-                  <text
-                    x={x + anchoBarra / 2}
-                    y={Math.max(y - 9, 14)}
-                    fill="#fafafa"
-                    fontSize="11"
-                    textAnchor="middle"
-                    fontWeight="bold"
-                  >
-                    {Math.round(valor).toLocaleString('es-AR')}
-                  </text>
-                  <text
-                    x={x + anchoBarra / 2}
-                    y="198"
-                    fill="#71717a"
-                    fontSize="11"
-                    textAnchor="middle"
-                  >
-                    {dato.etiqueta}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
-        </div>
-      )}
+            <span className="text-[9px] text-zinc-500">
+              {dato.etiqueta}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
-      <p className="text-[10px] text-zinc-600">Unidad: {unidad}</p>
-    </article>
+function EstadoVacio({ texto }) {
+  return (
+    <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-7 text-center">
+      <Activity className="w-8 h-8 text-zinc-700 mx-auto mb-3" />
+      <p className="text-xs text-zinc-500">{texto}</p>
+    </div>
   );
 }
 
@@ -346,9 +202,10 @@ function GraficoBarras({
 export default function Entrenamiento() {
   const [usuario, setUsuario] = useState(null);
   const [sesiones, setSesiones] = useState([]);
-  const [pestana, setPestana] = useState('progreso');
 
+  const [pestana, setPestana] = useState('progreso');
   const [tipo, setTipo] = useState('pesas');
+
   const [fecha, setFecha] = useState(hoy());
   const [intensidad, setIntensidad] = useState('7');
   const [duracion, setDuracion] = useState('');
@@ -361,17 +218,27 @@ export default function Entrenamiento() {
     nuevoRound(3)
   ]);
 
+  const [protocolo, setProtocolo] = useState('');
+  const [descanso, setDescanso] = useState('60');
+  const [familiaCircuito, setFamiliaCircuito] = useState('Mixto');
+  const [vueltasCircuito, setVueltasCircuito] = useState('3');
+  const [companero, setCompanero] = useState('');
+
   const [ejercicioSeleccionado, setEjercicioSeleccionado] = useState('');
+
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState(null);
 
   const mostrarMensaje = (tipoMensaje, texto) => {
-    setMensaje({ tipo: tipoMensaje, texto });
+    setMensaje({
+      tipo: tipoMensaje,
+      texto
+    });
   };
 
   // ===================================================
-  // CARGA DE DATOS
+  // CARGAR SESIONES
   // ===================================================
 
   const cargarSesiones = useCallback(async () => {
@@ -408,11 +275,12 @@ export default function Entrenamiento() {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
+
       setSesiones(data || []);
     } catch (error) {
       mostrarMensaje(
         'error',
-        error.message || 'No se pudieron cargar los entrenamientos.'
+        error.message || 'No se pudieron cargar tus entrenamientos.'
       );
     } finally {
       setCargando(false);
@@ -424,21 +292,28 @@ export default function Entrenamiento() {
   }, [cargarSesiones]);
 
   // ===================================================
-  // FORMULARIO: EJERCICIOS Y SERIES
+  // MANEJO DE EJERCICIOS Y SERIES
   // ===================================================
 
   const agregarEjercicio = () => {
-    setEjercicios(actuales => [...actuales, nuevoEjercicio()]);
+    setEjercicios(actuales => [
+      ...actuales,
+      nuevoEjercicio()
+    ]);
   };
 
   const eliminarEjercicio = indice => {
-    setEjercicios(actuales => actuales.filter((_, i) => i !== indice));
+    setEjercicios(actuales =>
+      actuales.filter((_, i) => i !== indice)
+    );
   };
 
   const actualizarEjercicio = (indice, campo, valor) => {
     setEjercicios(actuales =>
       actuales.map((ejercicio, i) =>
-        i === indice ? { ...ejercicio, [campo]: valor } : ejercicio
+        i === indice
+          ? { ...ejercicio, [campo]: valor }
+          : ejercicio
       )
     );
   };
@@ -465,7 +340,9 @@ export default function Entrenamiento() {
         i === indiceEjercicio
           ? {
               ...ejercicio,
-              sets: ejercicio.sets.filter((_, j) => j !== indiceSerie)
+              sets: ejercicio.sets.filter(
+                (_, j) => j !== indiceSerie
+              )
             }
           : ejercicio
       )
@@ -495,7 +372,7 @@ export default function Entrenamiento() {
   };
 
   // ===================================================
-  // FORMULARIO: ROUNDS
+  // MANEJO DE ROUNDS Y BLOQUES
   // ===================================================
 
   const agregarRound = () => {
@@ -519,26 +396,40 @@ export default function Entrenamiento() {
   const actualizarRound = (indice, campo, valor) => {
     setRounds(actuales =>
       actuales.map((round, i) =>
-        i === indice ? { ...round, [campo]: valor } : round
+        i === indice
+          ? { ...round, [campo]: valor }
+          : round
       )
     );
   };
+
+  // ===================================================
+  // REINICIAR FORMULARIO
+  // ===================================================
 
   const limpiarFormulario = () => {
     setFecha(hoy());
     setIntensidad('7');
     setDuracion('');
     setNotas('');
+
     setEjercicios([nuevoEjercicio()]);
+
     setRounds([
       nuevoRound(1),
       nuevoRound(2),
       nuevoRound(3)
     ]);
+
+    setProtocolo('');
+    setDescanso('60');
+    setFamiliaCircuito('Mixto');
+    setVueltasCircuito('3');
+    setCompanero('');
   };
 
   // ===================================================
-  // GUARDAR ENTRENAMIENTO - RPC SUPABASE
+  // VALIDACIÓN Y GUARDADO
   // ===================================================
 
   const guardarSesion = async evento => {
@@ -546,7 +437,10 @@ export default function Entrenamiento() {
     setMensaje(null);
 
     if (!usuario) {
-      mostrarMensaje('error', 'Iniciá sesión para registrar entrenamientos.');
+      mostrarMensaje(
+        'error',
+        'Iniciá sesión para registrar entrenamientos.'
+      );
       return;
     }
 
@@ -557,52 +451,61 @@ export default function Entrenamiento() {
       intensidadGeneral < 1 ||
       intensidadGeneral > 10
     ) {
-      mostrarMensaje('error', 'La intensidad debe estar entre 1 y 10.');
+      mostrarMensaje(
+        'error',
+        'La intensidad general debe estar entre 1 y 10.'
+      );
       return;
     }
 
     if (
       duracion !== '' &&
-      (!Number.isInteger(Number(duracion)) || Number(duracion) < 0)
+      (!Number.isInteger(Number(duracion)) ||
+        Number(duracion) < 0)
     ) {
-      mostrarMensaje('error', 'La duración debe ser un número entero válido.');
+      mostrarMensaje(
+        'error',
+        'La duración debe ser un número entero válido.'
+      );
       return;
     }
 
     let ejerciciosValidos = [];
     let roundsValidos = [];
 
+    // PESAS
     if (tipo === 'pesas') {
-      const ejerciciosConNombre = ejercicios.filter(
+      const conNombre = ejercicios.filter(
         ejercicio => ejercicio.exercise_name.trim()
       );
 
-      if (ejerciciosConNombre.length === 0) {
-        mostrarMensaje('error', 'Agregá al menos un ejercicio con nombre.');
-        return;
-      }
-
-      const haySeriesInvalidas = ejerciciosConNombre.some(
-        ejercicio =>
-          !ejercicio.sets.length ||
-          ejercicio.sets.some(
-            serie =>
-              !Number.isInteger(Number(serie.reps)) ||
-              Number(serie.reps) <= 0 ||
-              !Number.isFinite(Number(serie.weight_kg)) ||
-              Number(serie.weight_kg) < 0
-          )
-      );
-
-      if (haySeriesInvalidas) {
+      if (!conNombre.length) {
         mostrarMensaje(
           'error',
-          'Revisá las series: las repeticiones deben ser mayores que cero y el peso no puede ser negativo.'
+          'Agregá al menos un ejercicio con nombre.'
         );
         return;
       }
 
-      ejerciciosValidos = ejerciciosConNombre.map(ejercicio => ({
+      const invalidos = conNombre.some(ejercicio =>
+        !ejercicio.sets.length ||
+        ejercicio.sets.some(serie =>
+          !Number.isInteger(Number(serie.reps)) ||
+          Number(serie.reps) <= 0 ||
+          !Number.isFinite(Number(serie.weight_kg)) ||
+          Number(serie.weight_kg) < 0
+        )
+      );
+
+      if (invalidos) {
+        mostrarMensaje(
+          'error',
+          'Revisá las repeticiones y los pesos de las series.'
+        );
+        return;
+      }
+
+      ejerciciosValidos = conNombre.map(ejercicio => ({
         exercise_name: ejercicio.exercise_name.trim(),
         sets: ejercicio.sets.map(serie => ({
           reps: Number(serie.reps),
@@ -612,29 +515,33 @@ export default function Entrenamiento() {
       }));
     }
 
-    if (tipo === 'bolsa') {
-      if (rounds.length === 0) {
-        mostrarMensaje('error', 'Agregá al menos un round.');
+    // BOLSA, RESISTENCIA, CIRCUITOS Y SPARRING
+    if (tipo !== 'pesas') {
+      if (!rounds.length) {
+        mostrarMensaje(
+          'error',
+          'Agregá al menos un round o bloque.'
+        );
         return;
       }
 
-      const hayRoundsInvalidos = rounds.some(round => {
-        const duracionRound = Number(round.duration_seconds);
+      const invalidos = rounds.some(round => {
+        const segundos = Number(round.duration_seconds);
         const intensidadRound = Number(round.intensity);
 
         return (
-          !Number.isInteger(duracionRound) ||
-          duracionRound <= 0 ||
+          !Number.isInteger(segundos) ||
+          segundos <= 0 ||
           !Number.isInteger(intensidadRound) ||
           intensidadRound < 1 ||
           intensidadRound > 10
         );
       });
 
-      if (hayRoundsInvalidos) {
+      if (invalidos) {
         mostrarMensaje(
           'error',
-          'Revisá los rounds: duración e intensidad deben ser válidas.'
+          'Revisá la duración y la intensidad de cada bloque.'
         );
         return;
       }
@@ -643,8 +550,52 @@ export default function Entrenamiento() {
         duration_seconds: Number(round.duration_seconds),
         focus: round.focus || 'Libre',
         intensity: Number(round.intensity),
-        notes: (round.notes || '').trim() || null
+        notes: round.notes.trim() || null
       }));
+    }
+
+    // DETALLES ESPECÍFICOS DE CADA MODALIDAD
+    const detalles = {
+      protocolo: protocolo.trim() || null,
+      descanso_seconds:
+        tipo === 'resistencia' || tipo === 'circuitos'
+          ? Number(descanso)
+          : null,
+      familia_circuito:
+        tipo === 'circuitos'
+          ? familiaCircuito
+          : null,
+      vueltas_circuito:
+        tipo === 'circuitos'
+          ? Number(vueltasCircuito)
+          : null,
+      companero:
+        tipo === 'sparring'
+          ? companero.trim() || null
+          : null
+    };
+
+    if (
+      (tipo === 'resistencia' || tipo === 'circuitos') &&
+      (!Number.isInteger(Number(descanso)) || Number(descanso) < 0)
+    ) {
+      mostrarMensaje(
+        'error',
+        'El descanso debe ser un número entero igual o mayor que cero.'
+      );
+      return;
+    }
+
+    if (
+      tipo === 'circuitos' &&
+      (!Number.isInteger(Number(vueltasCircuito)) ||
+        Number(vueltasCircuito) < 1)
+    ) {
+      mostrarMensaje(
+        'error',
+        'La cantidad de vueltas debe ser mayor que cero.'
+      );
+      return;
     }
 
     setGuardando(true);
@@ -654,10 +605,14 @@ export default function Entrenamiento() {
         session_type: tipo,
         session_date: fecha,
         intensity: intensidadGeneral,
-        duration_minutes: duracion === '' ? null : Number(duracion),
+        duration_minutes:
+          duracion === '' ? null : Number(duracion),
         notes: notas.trim() || null,
-        exercises: tipo === 'pesas' ? ejerciciosValidos : [],
-        rounds: tipo === 'bolsa' ? roundsValidos : []
+        exercises:
+          tipo === 'pesas' ? ejerciciosValidos : [],
+        rounds:
+          tipo === 'pesas' ? [] : roundsValidos,
+        session_details: detalles
       };
 
       const { data: sessionId, error } = await supabase.rpc(
@@ -674,15 +629,18 @@ export default function Entrenamiento() {
       }
 
       limpiarFormulario();
+
       await cargarSesiones();
+
       setPestana('progreso');
 
       mostrarMensaje(
         'success',
-        '¡Entrenamiento guardado! Tus gráficos y estadísticas se actualizaron.'
+        '¡Entrenamiento guardado! Tu historial y tus estadísticas se actualizaron.'
       );
     } catch (error) {
       console.error('Error guardando entrenamiento:', error);
+
       mostrarMensaje(
         'error',
         error.message || 'No se pudo guardar el entrenamiento.'
@@ -693,49 +651,56 @@ export default function Entrenamiento() {
   };
 
   // ===================================================
-  // ESTADÍSTICAS GENERALES
+  // ESTADÍSTICAS
   // ===================================================
 
   const resumen = useMemo(() => {
-    const pesas = sesiones.filter(s => s.session_type === 'pesas');
-    const bolsa = sesiones.filter(s => s.session_type === 'bolsa');
-
-    const promedio = lista => {
-      if (!lista.length) return '—';
-      const total = lista.reduce(
-        (suma, sesion) => suma + Number(sesion.intensity || 0),
-        0
-      );
-      return (total / lista.length).toFixed(1);
-    };
+    const contar = tipoSesion =>
+      sesiones.filter(
+        sesion => sesion.session_type === tipoSesion
+      ).length;
 
     const minutos = sesiones.reduce(
-      (suma, sesion) => suma + Number(sesion.duration_minutes || 0),
+      (total, sesion) =>
+        total + Number(sesion.duration_minutes || 0),
       0
     );
 
-    const volumen = pesas.reduce((total, sesion) => {
-      const series = (sesion.training_exercises || []).flatMap(
-        ejercicio => ejercicio.training_sets || []
-      );
+    const intensidadMedia = sesiones.length
+      ? (
+          sesiones.reduce(
+            (total, sesion) =>
+              total + Number(sesion.intensity || 0),
+            0
+          ) / sesiones.length
+        ).toFixed(1)
+      : '—';
 
-      return total + series.reduce(
-        (suma, serie) =>
-          suma +
-          Number(serie.reps || 0) * Number(serie.weight_kg || 0),
-        0
-      );
-    }, 0);
+    const volumenPesas = sesiones
+      .filter(sesion => sesion.session_type === 'pesas')
+      .reduce((total, sesion) => {
+        const series = (sesion.training_exercises || [])
+          .flatMap(ejercicio => ejercicio.training_sets || []);
 
-    const roundsTotales = bolsa.reduce(
+        return total + series.reduce(
+          (suma, serie) =>
+            suma +
+            Number(serie.reps || 0) *
+            Number(serie.weight_kg || 0),
+          0
+        );
+      }, 0);
+
+    const roundsTotales = sesiones.reduce(
       (total, sesion) =>
         total + (sesion.training_rounds || []).length,
       0
     );
 
-    const segundosBolsa = bolsa.reduce(
+    const segundosTotales = sesiones.reduce(
       (total, sesion) =>
-        total + (sesion.training_rounds || []).reduce(
+        total +
+        (sesion.training_rounds || []).reduce(
           (suma, round) =>
             suma + Number(round.duration_seconds || 0),
           0
@@ -745,182 +710,135 @@ export default function Entrenamiento() {
 
     return {
       total: sesiones.length,
-      pesas: pesas.length,
-      bolsa: bolsa.length,
-      promedio: promedio(sesiones),
+      pesas: contar('pesas'),
+      resistencia: contar('resistencia'),
+      bolsa: contar('bolsa'),
+      circuitos: contar('circuitos'),
+      sparring: contar('sparring'),
       minutos,
-      volumen,
+      intensidadMedia,
+      volumenPesas,
       roundsTotales,
-      segundosBolsa
+      segundosTotales
     };
   }, [sesiones]);
 
   // ===================================================
-  // DATOS PARA GRÁFICOS SEMANALES
+  // ACTIVIDAD DE LAS ÚLTIMAS OCHO SEMANAS
   // ===================================================
 
-  const semanas = useMemo(() => obtenerSemanas(8), []);
+  const actividadSemanal = useMemo(() => {
+    const semanas = [];
 
-  const datosSemanales = useMemo(() => {
-    return semanas.map(semana => {
-      const sesionesSemana = sesiones.filter(sesion => {
-        const lunes = claveFecha(obtenerLunes(fechaLocal(sesion.session_date)));
-        return lunes === semana.clave;
+    const lunesActual = new Date();
+    lunesActual.setHours(12, 0, 0, 0);
+
+    const diferencia = (lunesActual.getDay() + 6) % 7;
+    lunesActual.setDate(lunesActual.getDate() - diferencia);
+
+    for (let i = 7; i >= 0; i--) {
+      const inicio = new Date(lunesActual);
+      inicio.setDate(inicio.getDate() - i * 7);
+
+      const fin = new Date(inicio);
+      fin.setDate(fin.getDate() + 6);
+
+      const clave = inicio.toISOString().slice(0, 10);
+
+      const cantidad = sesiones.filter(sesion => {
+        const fechaSesion = fechaLocal(sesion.session_date);
+        return fechaSesion >= inicio && fechaSesion <= fin;
+      }).length;
+
+      semanas.push({
+        clave,
+        etiqueta: `${String(inicio.getDate()).padStart(2, '0')}/${String(
+          inicio.getMonth() + 1
+        ).padStart(2, '0')}`,
+        valor: cantidad
       });
+    }
 
-      const pesasSemana = sesionesSemana.filter(
-        sesion => sesion.session_type === 'pesas'
-      );
-
-      const bolsaSemana = sesionesSemana.filter(
-        sesion => sesion.session_type === 'bolsa'
-      );
-
-      const volumen = pesasSemana.reduce((total, sesion) => {
-        const series = (sesion.training_exercises || []).flatMap(
-          ejercicio => ejercicio.training_sets || []
-        );
-
-        return total + series.reduce(
-          (suma, serie) =>
-            suma +
-            Number(serie.reps || 0) * Number(serie.weight_kg || 0),
-          0
-        );
-      }, 0);
-
-      const rounds = bolsaSemana.reduce(
-        (total, sesion) =>
-          total + (sesion.training_rounds || []).length,
-        0
-      );
-
-      const minutos = sesionesSemana.reduce(
-        (total, sesion) =>
-          total + Number(sesion.duration_minutes || 0),
-        0
-      );
-
-      return {
-        ...semana,
-        sesiones: sesionesSemana.length,
-        pesas: pesasSemana.length,
-        bolsa: bolsaSemana.length,
-        volumen,
-        rounds,
-        minutos
-      };
-    });
-  }, [sesiones, semanas]);
+    return semanas;
+  }, [sesiones]);
 
   // ===================================================
-  // LISTA DE EJERCICIOS PARA SELECCIONAR
+  // EVOLUCIÓN DE EJERCICIOS
   // ===================================================
 
   const ejerciciosDisponibles = useMemo(() => {
-    const nombres = new Map();
+    const nombres = new Set();
 
     sesiones
       .filter(sesion => sesion.session_type === 'pesas')
       .forEach(sesion => {
         (sesion.training_exercises || []).forEach(ejercicio => {
-          const nombre = ejercicio.exercise_name?.trim();
-          if (nombre) nombres.set(nombre.toLowerCase(), nombre);
+          if (ejercicio.exercise_name) {
+            nombres.add(ejercicio.exercise_name.trim());
+          }
         });
       });
 
-    return Array.from(nombres.values()).sort((a, b) =>
+    return Array.from(nombres).sort((a, b) =>
       a.localeCompare(b, 'es')
     );
   }, [sesiones]);
 
   useEffect(() => {
     if (
-      ejerciciosDisponibles.length > 0 &&
-      !ejerciciosDisponibles.some(
-        nombre => nombre.toLowerCase() === ejercicioSeleccionado.toLowerCase()
-      )
+      ejerciciosDisponibles.length &&
+      !ejerciciosDisponibles.includes(ejercicioSeleccionado)
     ) {
       setEjercicioSeleccionado(ejerciciosDisponibles[0]);
     }
   }, [ejerciciosDisponibles, ejercicioSeleccionado]);
 
-  // ===================================================
-  // EVOLUCIÓN DE UN EJERCICIO
-  // ===================================================
-
   const evolucionEjercicio = useMemo(() => {
     if (!ejercicioSeleccionado) return [];
 
-    const registros = [];
-
-    sesiones
+    return sesiones
       .filter(sesion => sesion.session_type === 'pesas')
       .slice()
-      .sort((a, b) => a.session_date.localeCompare(b.session_date))
-      .forEach(sesion => {
+      .sort((a, b) =>
+        a.session_date.localeCompare(b.session_date)
+      )
+      .map(sesion => {
         const ejercicio = (sesion.training_exercises || []).find(
           item =>
             item.exercise_name?.trim().toLowerCase() ===
             ejercicioSeleccionado.trim().toLowerCase()
         );
 
-        if (!ejercicio) return;
+        if (!ejercicio) return null;
 
         const series = ejercicio.training_sets || [];
-        if (!series.length) return;
+
+        if (!series.length) return null;
 
         const mayorPeso = Math.max(
           ...series.map(serie => Number(serie.weight_kg || 0))
         );
 
-        const volumen = series.reduce(
-          (total, serie) =>
-            total +
-            Number(serie.reps || 0) * Number(serie.weight_kg || 0),
-          0
-        );
-
-        registros.push({
+        return {
           fecha: sesion.session_date,
-          etiqueta: formatoCorto(sesion.session_date),
-          valor: mayorPeso,
-          volumen
-        });
-      });
-
-    return registros.slice(-8);
+          valor: mayorPeso
+        };
+      })
+      .filter(Boolean)
+      .slice(-8);
   }, [sesiones, ejercicioSeleccionado]);
 
   // ===================================================
-  // COMPARACIÓN SEMANAL
-  // ===================================================
-
-  const comparacionSemanal = useMemo(() => {
-    const actual = datosSemanales[datosSemanales.length - 1];
-    const anterior = datosSemanales[datosSemanales.length - 2];
-
-    const diferencia = (a, b) => {
-      if (!b) return null;
-      return a - b;
-    };
-
-    return {
-      sesiones: diferencia(actual?.sesiones || 0, anterior?.sesiones || 0),
-      volumen: diferencia(actual?.volumen || 0, anterior?.volumen || 0),
-      rounds: diferencia(actual?.rounds || 0, anterior?.rounds || 0)
-    };
-  }, [datosSemanales]);
-
-  // ===================================================
-  // PANTALLA DE CARGA / ACCESO
+  // ACCESO Y CARGA
   // ===================================================
 
   if (cargando && !usuario) {
     return (
       <div className="bg-zinc-950 border border-zinc-800 rounded-3xl p-8 text-center text-white">
         <Loader2 className="w-8 h-8 text-yellow-400 animate-spin mx-auto mb-3" />
-        <p className="text-sm text-zinc-400">Cargando tu entrenamiento...</p>
+        <p className="text-sm text-zinc-400">
+          Cargando tu entrenamiento...
+        </p>
       </div>
     );
   }
@@ -929,7 +847,9 @@ export default function Entrenamiento() {
     return (
       <div className="bg-zinc-950 border border-zinc-800 rounded-3xl p-8 text-center text-white space-y-3">
         <Dumbbell className="w-10 h-10 text-yellow-400 mx-auto" />
-        <h2 className="text-xl font-black uppercase">Tu entrenamiento</h2>
+        <h2 className="text-xl font-black uppercase">
+          Tu entrenamiento
+        </h2>
         <p className="text-sm text-zinc-400">
           Iniciá sesión para acceder a tus rutinas y guardar tu progreso.
         </p>
@@ -938,32 +858,31 @@ export default function Entrenamiento() {
   }
 
   // ===================================================
-  // COMPONENTES VISUALES
+  // ELEMENTOS DE INTERFAZ
   // ===================================================
 
-  const tarjetaEstadistica = (Icono, valor, etiqueta) => (
-    <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-4">
-      <Icono className="w-5 h-5 text-yellow-400 mb-2" />
-      <p className="text-2xl font-black">{valor}</p>
-      <p className="text-[10px] text-zinc-500 uppercase font-bold">
-        {etiqueta}
-      </p>
-    </div>
-  );
-
-  const variacion = valor => {
-    if (valor === null) return 'Sin comparación';
-    if (valor > 0) return `+${Math.round(valor).toLocaleString('es-AR')}`;
-    if (valor < 0) return `${Math.round(valor).toLocaleString('es-AR')}`;
-    return 'Sin cambios';
-  };
-
   const estiloPestana = nombre =>
-    `flex-1 min-w-0 rounded-xl px-3 py-3 text-[10px] sm:text-xs font-black uppercase transition-all border ${
+    `flex-1 min-w-0 rounded-xl px-2 py-3 text-[10px] sm:text-xs font-black uppercase border transition-all ${
       pestana === nombre
         ? 'bg-yellow-400 text-black border-yellow-400'
-        : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-white'
+        : 'bg-zinc-900 text-zinc-400 border-zinc-800'
     }`;
+
+  const tarjetaTipo = (tipoSesion, valor) => {
+    const rutina = RUTINAS.find(item => item.id === tipoSesion);
+    if (!rutina) return null;
+
+    const Icono = rutina.icono;
+
+    return (
+      <TarjetaEstadistica
+        key={tipoSesion}
+        icono={Icono}
+        valor={valor}
+        etiqueta={rutina.nombre}
+      />
+    );
+  };
 
   // ===================================================
   // RENDER PRINCIPAL
@@ -976,25 +895,31 @@ export default function Entrenamiento() {
         <span className="text-[10px] font-black tracking-widest text-yellow-400 uppercase">
           PANEL PERSONAL · EL LEÓN
         </span>
+
         <h2 className="text-3xl font-black uppercase mt-2">
           ENTRENAMIENTO
         </h2>
+
         <p className="text-sm text-zinc-400 mt-2">
           Tu preparación, tus números y tu evolución.
         </p>
       </header>
 
       {mensaje && (
-        <div className={`p-4 rounded-2xl text-xs font-bold flex items-center gap-2 ${
-          mensaje.tipo === 'success'
-            ? 'bg-emerald-950 text-emerald-400 border border-emerald-500/30'
-            : 'bg-red-950 text-red-400 border border-red-500/30'
-        }`}>
+        <div
+          className={`p-4 rounded-2xl text-xs font-bold flex items-center gap-2 ${
+            mensaje.tipo === 'success'
+              ? 'bg-emerald-950 text-emerald-400 border border-emerald-500/30'
+              : 'bg-red-950 text-red-400 border border-red-500/30'
+          }`}
+        >
           {mensaje.tipo === 'success'
             ? <CheckCircle2 className="w-4 h-4 shrink-0" />
             : <Activity className="w-4 h-4 shrink-0" />
           }
+
           <span>{mensaje.texto}</span>
+
           <button
             type="button"
             onClick={() => setMensaje(null)}
@@ -1006,7 +931,7 @@ export default function Entrenamiento() {
         </div>
       )}
 
-      {/* NAVEGACIÓN INTERNA */}
+      {/* NAVEGACIÓN */}
 
       <div className="grid grid-cols-3 gap-2">
         <button
@@ -1015,7 +940,7 @@ export default function Entrenamiento() {
           className={estiloPestana('progreso')}
         >
           <TrendingUp className="w-4 h-4 inline mr-1" />
-          Mi progreso
+          Progreso
         </button>
 
         <button
@@ -1038,158 +963,83 @@ export default function Entrenamiento() {
       </div>
 
       {/* =================================================
-          PESTAÑA: MI PROGRESO
+          MI PROGRESO
       ================================================= */}
 
       {pestana === 'progreso' && (
         <div className="space-y-5">
 
           <section className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-3">
               <div>
-                <h3 className="text-lg font-black uppercase">MI PROGRESO</h3>
+                <h3 className="text-lg font-black uppercase">
+                  MI PROGRESO
+                </h3>
                 <p className="text-xs text-zinc-500">
-                  Resumen de toda tu actividad registrada.
+                  Resumen de tu actividad registrada.
                 </p>
               </div>
 
               <button
                 type="button"
                 onClick={cargarSesiones}
-                className="p-3 rounded-xl bg-zinc-900 border border-zinc-800 text-yellow-400"
-                title="Actualizar datos"
+                disabled={cargando}
+                className="p-3 rounded-xl bg-zinc-900 border border-zinc-800 text-yellow-400 disabled:opacity-50"
+                title="Actualizar"
               >
-                <RefreshCw className="w-4 h-4" />
+                <RefreshCw className={`w-4 h-4 ${cargando ? 'animate-spin' : ''}`} />
               </button>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {tarjetaEstadistica(TrendingUp, resumen.total, 'Sesiones totales')}
-              {tarjetaEstadistica(Dumbbell, resumen.pesas, 'Sesiones de pesas')}
-              {tarjetaEstadistica(Timer, resumen.bolsa, 'Sesiones de bolsa')}
-              {tarjetaEstadistica(
-                Flame,
-                resumen.promedio === '—' ? '—' : `${resumen.promedio}/10`,
-                'Intensidad media'
-              )}
-              {tarjetaEstadistica(Clock3, `${resumen.minutos} min`, 'Tiempo registrado')}
-              {tarjetaEstadistica(Activity, resumen.roundsTotales, 'Rounds de bolsa')}
+              <TarjetaEstadistica
+                icono={TrendingUp}
+                valor={resumen.total}
+                etiqueta="Sesiones totales"
+              />
+
+              {tarjetaTipo('pesas', resumen.pesas)}
+              {tarjetaTipo('resistencia', resumen.resistencia)}
+              {tarjetaTipo('bolsa', resumen.bolsa)}
+              {tarjetaTipo('circuitos', resumen.circuitos)}
+              {tarjetaTipo('sparring', resumen.sparring)}
+
+              <TarjetaEstadistica
+                icono={Flame}
+                valor={`${resumen.intensidadMedia}/10`}
+                etiqueta="Intensidad media"
+              />
+
+              <TarjetaEstadistica
+                icono={Clock3}
+                valor={`${resumen.minutos} min`}
+                etiqueta="Tiempo registrado"
+              />
+
+              <TarjetaEstadistica
+                icono={Activity}
+                valor={resumen.roundsTotales}
+                etiqueta="Rounds y bloques"
+              />
             </div>
           </section>
 
-          {/* VOLUMEN TOTAL */}
+          <GraficoSemanal datos={actividadSemanal} />
 
-          <section className="bg-zinc-950 border border-zinc-800 rounded-3xl p-5">
-            <div className="flex items-center gap-3">
-              <div className="p-3 bg-yellow-400/10 rounded-2xl text-yellow-400">
-                <Dumbbell className="w-6 h-6" />
-              </div>
-              <div>
-                <p className="text-[10px] text-zinc-500 uppercase font-bold">
-                  Volumen acumulado en pesas
-                </p>
-                <p className="text-2xl font-black text-yellow-400">
-                  {Math.round(resumen.volumen).toLocaleString('es-AR')} kg
-                </p>
-              </div>
-            </div>
-            <p className="text-[10px] text-zinc-600 mt-3">
-              Suma de repeticiones × carga registrada en todas las series.
-            </p>
-          </section>
-
-          {/* COMPARACIÓN SEMANAL */}
-
-          <section className="space-y-3">
-            <div>
-              <h3 className="text-sm font-black uppercase">COMPARACIÓN SEMANAL</h3>
-              <p className="text-[11px] text-zinc-500">
-                Semana actual contra la semana anterior.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-4">
-                <p className="text-[10px] text-zinc-500 uppercase font-bold">Sesiones</p>
-                <p className="text-xl font-black mt-1">
-                  {variacion(comparacionSemanal.sesiones)}
-                </p>
-              </div>
-
-              <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-4">
-                <p className="text-[10px] text-zinc-500 uppercase font-bold">
-                  Volumen de pesas
-                </p>
-                <p className="text-xl font-black mt-1">
-                  {variacion(comparacionSemanal.volumen)}
-                </p>
-                <p className="text-[10px] text-zinc-600">kg de diferencia</p>
-              </div>
-
-              <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-4">
-                <p className="text-[10px] text-zinc-500 uppercase font-bold">Rounds</p>
-                <p className="text-xl font-black mt-1">
-                  {variacion(comparacionSemanal.rounds)}
-                </p>
-              </div>
-            </div>
-          </section>
-
-          {/* GRÁFICOS GENERALES */}
-
-          <section className="space-y-3">
+          <section className="bg-zinc-950 border border-zinc-800 rounded-3xl p-5 space-y-3">
             <div>
               <h3 className="text-sm font-black uppercase">
-                ACTIVIDAD DE LAS ÚLTIMAS 8 SEMANAS
+                VOLUMEN DE PESAS
               </h3>
-              <p className="text-[11px] text-zinc-500">
-                Seguimiento de la frecuencia de entrenamiento.
+              <p className="text-[10px] text-zinc-500 mt-1">
+                Repeticiones multiplicadas por carga registrada.
               </p>
             </div>
 
-            <GraficoLinea
-              titulo="Sesiones por semana"
-              descripcion="Cantidad de entrenamientos registrados."
-              datos={datosSemanales.map(semana => ({
-                etiqueta: semana.etiqueta,
-                valor: semana.sesiones
-              }))}
-              unidad=""
-            />
-
-            <GraficoBarras
-              titulo="Volumen de pesas"
-              descripcion="Carga total acumulada por semana."
-              datos={datosSemanales.map(semana => ({
-                etiqueta: semana.etiqueta,
-                valor: semana.volumen
-              }))}
-              unidad="kg"
-            />
-
-            <GraficoLinea
-              titulo="Rounds de bolsa"
-              descripcion="Cantidad de rounds realizados por semana."
-              datos={datosSemanales.map(semana => ({
-                etiqueta: semana.etiqueta,
-                valor: semana.rounds
-              }))}
-              color="#38bdf8"
-            />
-
-            <GraficoLinea
-              titulo="Minutos entrenados"
-              descripcion="Tiempo total registrado por semana."
-              datos={datosSemanales.map(semana => ({
-                etiqueta: semana.etiqueta,
-                valor: semana.minutos
-              }))}
-              color="#34d399"
-              unidad=" min"
-            />
+            <p className="text-3xl font-black text-yellow-400">
+              {Math.round(resumen.volumenPesas).toLocaleString('es-AR')} kg
+            </p>
           </section>
-
-          {/* EVOLUCIÓN DE PESAS */}
 
           <section className="bg-zinc-950 border border-zinc-800 rounded-3xl p-5 space-y-4">
             <div>
@@ -1197,122 +1047,130 @@ export default function Entrenamiento() {
                 <Target className="w-4 h-4 text-yellow-400" />
                 EVOLUCIÓN DE FUERZA
               </h3>
+
               <p className="text-[11px] text-zinc-500 mt-1">
-                Compará la carga máxima registrada en cada sesión.
+                Compará el peso máximo que registraste en cada sesión.
               </p>
             </div>
 
-            {ejerciciosDisponibles.length === 0 ? (
-              <div className="text-center py-8 text-zinc-600">
-                <Dumbbell className="w-8 h-8 mx-auto mb-2" />
-                <p className="text-xs">Todavía no hay ejercicios registrados.</p>
-              </div>
+            {!ejerciciosDisponibles.length ? (
+              <EstadoVacio texto="Todavía no hay ejercicios de pesas registrados." />
             ) : (
               <>
-                <div>
-                  <label className={clasesLabel}>Seleccionar ejercicio</label>
-                  <select
-                    value={ejercicioSeleccionado}
-                    onChange={e => setEjercicioSeleccionado(e.target.value)}
-                    className={clasesInput}
-                  >
-                    {ejerciciosDisponibles.map(nombre => (
-                      <option key={nombre} value={nombre}>{nombre}</option>
+                <select
+                  value={ejercicioSeleccionado}
+                  onChange={e => setEjercicioSeleccionado(e.target.value)}
+                  className={clasesInput}
+                >
+                  {ejerciciosDisponibles.map(nombre => (
+                    <option key={nombre} value={nombre}>
+                      {nombre}
+                    </option>
+                  ))}
+                </select>
+
+                {evolucionEjercicio.length ? (
+                  <div className="space-y-3">
+                    {evolucionEjercicio.map((registro, indice) => (
+                      <div
+                        key={`${registro.fecha}-${indice}`}
+                        className="flex items-center gap-3"
+                      >
+                        <span className="text-[10px] text-zinc-500 w-20 shrink-0">
+                          {formatoFecha(registro.fecha)}
+                        </span>
+
+                        <div className="flex-1 h-3 bg-zinc-900 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-yellow-400 rounded-full"
+                            style={{
+                              width: `${Math.max(
+                                (registro.valor /
+                                  Math.max(
+                                    ...evolucionEjercicio.map(item => item.valor),
+                                    1
+                                  )) * 100,
+                                3
+                              )}%`
+                            }}
+                          />
+                        </div>
+
+                        <span className="text-xs font-bold text-white w-16 text-right">
+                          {registro.valor} kg
+                        </span>
+                      </div>
                     ))}
-                  </select>
-                </div>
-
-                <GraficoLinea
-                  titulo={`Carga máxima · ${ejercicioSeleccionado}`}
-                  descripcion="Peso más alto utilizado en una serie de cada sesión."
-                  datos={evolucionEjercicio.map(registro => ({
-                    etiqueta: registro.etiqueta,
-                    valor: registro.valor
-                  }))}
-                  unidad=" kg"
-                />
-
-                {evolucionEjercicio.length > 0 && (
-                  <div className="bg-zinc-900 rounded-2xl p-4">
-                    <p className="text-[10px] text-zinc-500 uppercase font-bold">
-                      Último registro
-                    </p>
-                    <p className="text-2xl font-black text-yellow-400 mt-1">
-                      {evolucionEjercicio[evolucionEjercicio.length - 1].valor} kg
-                    </p>
-                    <p className="text-[10px] text-zinc-500 mt-1">
-                      {evolucionEjercicio.length} sesiones con este ejercicio.
-                    </p>
                   </div>
+                ) : (
+                  <EstadoVacio texto="No hay suficientes registros para mostrar la evolución." />
                 )}
               </>
             )}
           </section>
 
-          {/* TIEMPO DE BOLSA */}
-
-          <section className="bg-zinc-950 border border-zinc-800 rounded-3xl p-5">
-            <h3 className="text-sm font-black uppercase">TIEMPO EFECTIVO DE BOLSA</h3>
-            <p className="text-3xl font-black text-sky-400 mt-2">
-              {Math.floor(resumen.segundosBolsa / 60)} min
-            </p>
-            <p className="text-[11px] text-zinc-500 mt-1">
-              Tiempo sumado a partir de la duración de los rounds registrados.
-            </p>
-          </section>
-
-          {/* MIS RUTINAS */}
-
-          <section className="space-y-4">
+          <section className="space-y-3">
             <div>
-              <h3 className="text-sm font-black uppercase tracking-wider">MIS RUTINAS</h3>
+              <h3 className="text-sm font-black uppercase">
+                MIS PLANIFICACIONES
+              </h3>
+
               <p className="text-[11px] text-zinc-500 mt-1">
-                Abrí tu planificación y registrá cada sesión para que se refleje en tus estadísticas.
+                Abrí tu planificación o registrá lo que realizaste.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {RUTINAS.map(rutina => {
                 const Icono = rutina.icono;
 
                 return (
                   <article
                     key={rutina.id}
-                    className="bg-zinc-950 border border-zinc-800 rounded-3xl p-5 space-y-4"
+                    className="bg-zinc-950 border border-zinc-800 rounded-2xl p-4 space-y-3"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="p-3 rounded-2xl bg-yellow-400/10 text-yellow-400">
-                        <Icono className="w-6 h-6" />
+                      <div className="p-3 rounded-xl bg-yellow-400/10 text-yellow-400">
+                        <Icono className="w-5 h-5" />
                       </div>
+
                       <div>
-                        <h4 className="font-black uppercase">{rutina.nombre}</h4>
-                        <p className="text-xs text-zinc-500">{rutina.descripcion}</p>
+                        <h4 className="font-black uppercase text-sm">
+                          {rutina.nombre}
+                        </h4>
+                        <p className="text-[10px] text-zinc-500">
+                          {rutina.descripcion}
+                        </p>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-2">
+                    {rutina.url ? (
                       <a
                         href={rutina.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-full bg-yellow-400 hover:bg-yellow-300 text-black font-black py-3.5 rounded-xl text-xs uppercase flex items-center justify-center gap-2 transition-all"
+                        className="w-full bg-yellow-400 hover:bg-yellow-300 text-black font-black py-3 rounded-xl text-[10px] uppercase flex items-center justify-center gap-2"
                       >
-                        ABRIR MI RUTINA
+                        ABRIR PLANIFICACIÓN
                         <ExternalLink className="w-4 h-4" />
                       </a>
+                    ) : (
+                      <p className="text-[10px] text-zinc-500 bg-zinc-900 rounded-xl p-3">
+                        Consultá la planificación importada en tu sección de rutinas.
+                      </p>
+                    )}
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTipo(rutina.id);
-                          setPestana('registro');
-                        }}
-                        className="w-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white font-black py-3.5 rounded-xl text-xs uppercase flex items-center justify-center gap-2 transition-all"
-                      >
-                        REGISTRAR ENTRENAMIENTO
-                        <Plus className="w-4 h-4" />
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTipo(rutina.id);
+                        setPestana('registro');
+                      }}
+                      className="w-full bg-zinc-900 border border-zinc-700 text-white font-black py-3 rounded-xl text-[10px] uppercase flex items-center justify-center gap-2"
+                    >
+                      REGISTRAR SESIÓN
+                      <Plus className="w-4 h-4" />
+                    </button>
                   </article>
                 );
               })}
@@ -1322,343 +1180,578 @@ export default function Entrenamiento() {
       )}
 
       {/* =================================================
-          PESTAÑA: REGISTRAR
+          REGISTRAR ENTRENAMIENTO
       ================================================= */}
 
       {pestana === 'registro' && (
-        <div className="space-y-5">
-          <section className="bg-zinc-950 border border-zinc-800 rounded-3xl p-5 sm:p-7 space-y-5">
+        <section className="bg-zinc-950 border border-zinc-800 rounded-3xl p-5 sm:p-7 space-y-5">
+
+          <div>
+            <h3 className="text-lg font-black uppercase flex items-center gap-2">
+              <Activity className="w-5 h-5 text-yellow-400" />
+              REGISTRAR ENTRENAMIENTO
+            </h3>
+
+            <p className="text-xs text-zinc-500 mt-1">
+              Cargá lo que realmente hiciste. Cada registro alimenta tu progreso.
+            </p>
+          </div>
+
+          <form onSubmit={guardarSesion} className="space-y-5">
+
+            {/* MODALIDAD */}
+
             <div>
-              <h3 className="text-lg font-black uppercase flex items-center gap-2">
-                <Activity className="w-5 h-5 text-yellow-400" />
-                REGISTRAR ENTRENAMIENTO
-              </h3>
-              <p className="text-xs text-zinc-500 mt-1">
-                Cargá lo que realmente hiciste. Cada registro alimenta tu progreso.
-              </p>
+              <label className={clasesLabel}>
+                Modalidad
+              </label>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {RUTINAS.map(rutina => (
+                  <button
+                    key={rutina.id}
+                    type="button"
+                    onClick={() => setTipo(rutina.id)}
+                    className={`p-3 rounded-xl border text-[10px] font-black uppercase transition-all ${
+                      tipo === rutina.id
+                        ? 'bg-yellow-400 text-black border-yellow-400'
+                        : 'bg-zinc-900 text-zinc-400 border-zinc-800'
+                    }`}
+                  >
+                    {rutina.nombre}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <form onSubmit={guardarSesion} className="space-y-5">
+            {/* DATOS GENERALES */}
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className={clasesLabel}>Disciplina</label>
-                <div className="grid grid-cols-2 gap-2">
-                  {RUTINAS.map(rutina => (
-                    <button
-                      key={rutina.id}
-                      type="button"
-                      onClick={() => setTipo(rutina.id)}
-                      className={`p-3 rounded-xl border text-xs font-black uppercase transition-all ${
-                        tipo === rutina.id
-                          ? 'bg-yellow-400 text-black border-yellow-400'
-                          : 'bg-zinc-900 text-zinc-400 border-zinc-800'
-                      }`}
-                    >
-                      {rutina.nombre}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className={clasesLabel}>Fecha</label>
-                  <input
-                    type="date"
-                    required
-                    value={fecha}
-                    onChange={e => setFecha(e.target.value)}
-                    className={clasesInput}
-                  />
-                </div>
-
-                <div>
-                  <label className={clasesLabel}>Intensidad general</label>
-                  <select
-                    value={intensidad}
-                    onChange={e => setIntensidad(e.target.value)}
-                    className={clasesInput}
-                  >
-                    {Array.from({ length: 10 }, (_, i) => i + 1).map(n => (
-                      <option key={n} value={n}>{n}/10</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className={clasesLabel}>Duración total (min)</label>
-                  <input
-                    type="number"
-                    min="1"
-                    step="1"
-                    value={duracion}
-                    onChange={e => setDuracion(e.target.value)}
-                    placeholder="Ej. 60"
-                    className={clasesInput}
-                  />
-                </div>
-              </div>
-
-              {/* FORMULARIO DE PESAS */}
-
-              {tipo === 'pesas' && (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <h4 className="font-black uppercase text-sm">
-                      Ejercicios realizados
-                    </h4>
-                    <button
-                      type="button"
-                      onClick={agregarEjercicio}
-                      className="text-xs font-black text-yellow-400 flex items-center gap-1"
-                    >
-                      <Plus className="w-4 h-4" />
-                      AGREGAR EJERCICIO
-                    </button>
-                  </div>
-
-                  {ejercicios.map((ejercicio, indice) => (
-                    <div
-                      key={indice}
-                      className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-black text-yellow-400 uppercase">
-                          EJERCICIO {indice + 1}
-                        </span>
-                        {ejercicios.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => eliminarEjercicio(indice)}
-                            className="text-zinc-500 hover:text-red-400"
-                            aria-label="Eliminar ejercicio"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        )}
-                      </div>
-
-                      <input
-                        type="text"
-                        required
-                        value={ejercicio.exercise_name}
-                        onChange={e =>
-                          actualizarEjercicio(indice, 'exercise_name', e.target.value)
-                        }
-                        placeholder="Nombre del ejercicio"
-                        className={clasesInput}
-                      />
-
-                      <div className="grid grid-cols-[0.7fr_1fr_1fr_auto] gap-2 text-[10px] text-zinc-500 uppercase font-bold">
-                        <span>Serie</span>
-                        <span>Reps</span>
-                        <span>Peso kg</span>
-                        <span></span>
-                      </div>
-
-                      {ejercicio.sets.map((serie, indiceSerie) => (
-                        <div
-                          key={indiceSerie}
-                          className="grid grid-cols-[0.7fr_1fr_1fr_auto] gap-2 items-center"
-                        >
-                          <span className="text-xs text-zinc-400 font-bold">
-                            {indiceSerie + 1}
-                          </span>
-
-                          <input
-                            type="number"
-                            min="1"
-                            step="1"
-                            required
-                            value={serie.reps}
-                            onChange={e =>
-                              actualizarSerie(indice, indiceSerie, 'reps', e.target.value)
-                            }
-                            className="min-w-0 bg-black border border-zinc-700 rounded-lg px-2 py-2.5 text-white text-sm"
-                          />
-
-                          <input
-                            type="number"
-                            min="0"
-                            step="0.5"
-                            required
-                            value={serie.weight_kg}
-                            onChange={e =>
-                              actualizarSerie(indice, indiceSerie, 'weight_kg', e.target.value)
-                            }
-                            className="min-w-0 bg-black border border-zinc-700 rounded-lg px-2 py-2.5 text-white text-sm"
-                          />
-
-                          <button
-                            type="button"
-                            onClick={() => eliminarSerie(indice, indiceSerie)}
-                            disabled={ejercicio.sets.length === 1}
-                            className="text-zinc-500 hover:text-red-400 disabled:opacity-20"
-                            aria-label="Eliminar serie"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        </div>
-                      ))}
-
-                      <button
-                        type="button"
-                        onClick={() => agregarSerie(indice)}
-                        className="text-xs text-yellow-400 font-bold flex items-center gap-1"
-                      >
-                        <Plus className="w-3 h-3" />
-                        AGREGAR SERIE
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* FORMULARIO DE BOLSA */}
-
-              {tipo === 'bolsa' && (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <h4 className="font-black uppercase text-sm">Rounds realizados</h4>
-                    <button
-                      type="button"
-                      onClick={agregarRound}
-                      className="text-xs font-black text-yellow-400 flex items-center gap-1"
-                    >
-                      <Plus className="w-4 h-4" />
-                      AGREGAR ROUND
-                    </button>
-                  </div>
-
-                  {rounds.map((round, indice) => (
-                    <div
-                      key={indice}
-                      className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-black text-yellow-400 uppercase">
-                          ROUND {indice + 1}
-                        </span>
-                        {rounds.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => eliminarRound(indice)}
-                            className="text-zinc-500 hover:text-red-400"
-                            aria-label="Eliminar round"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-3">
-                        <div>
-                          <label className={clasesLabel}>Duración (segundos)</label>
-                          <input
-                            type="number"
-                            min="1"
-                            step="1"
-                            required
-                            value={round.duration_seconds}
-                            onChange={e =>
-                              actualizarRound(indice, 'duration_seconds', e.target.value)
-                            }
-                            className={clasesInput}
-                          />
-                        </div>
-
-                        <div>
-                          <label className={clasesLabel}>Intensidad (1–10)</label>
-                          <select
-                            value={round.intensity}
-                            onChange={e =>
-                              actualizarRound(indice, 'intensity', e.target.value)
-                            }
-                            className={clasesInput}
-                          >
-                            {Array.from({ length: 10 }, (_, i) => i + 1).map(n => (
-                              <option key={n} value={n}>{n}/10</option>
-                            ))}
-                          </select>
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className={clasesLabel}>Objetivo técnico</label>
-                        <select
-                          value={round.focus}
-                          onChange={e =>
-                            actualizarRound(indice, 'focus', e.target.value)
-                          }
-                          className={clasesInput}
-                        >
-                          <option>Libre</option>
-                          <option>Técnica</option>
-                          <option>Velocidad</option>
-                          <option>Potencia</option>
-                          <option>Defensa</option>
-                          <option>Desplazamientos</option>
-                          <option>Combinaciones</option>
-                          <option>Resistencia</option>
-                          <option>Ritmo de combate</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className={clasesLabel}>Observaciones del round</label>
-                        <input
-                          type="text"
-                          value={round.notes}
-                          onChange={e =>
-                            actualizarRound(indice, 'notes', e.target.value)
-                          }
-                          placeholder="Ej.: mantener distancia, trabajar salidas..."
-                          className={clasesInput}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <div>
-                <label className={clasesLabel}>Notas generales de la sesión</label>
-                <textarea
-                  rows="3"
-                  value={notas}
-                  onChange={e => setNotas(e.target.value)}
-                  placeholder="Sensaciones, observaciones, objetivos cumplidos..."
-                  className={`${clasesInput} resize-none`}
+                <label className={clasesLabel}>Fecha</label>
+                <input
+                  type="date"
+                  required
+                  value={fecha}
+                  onChange={e => setFecha(e.target.value)}
+                  className={clasesInput}
                 />
               </div>
 
-              <button
-                type="submit"
-                disabled={guardando || cargando}
-                className="w-full bg-yellow-400 hover:bg-yellow-300 disabled:opacity-50 text-black font-black py-4 rounded-xl text-xs uppercase flex items-center justify-center gap-2"
-              >
-                {guardando
-                  ? <Loader2 className="w-4 h-4 animate-spin" />
-                  : <Save className="w-4 h-4" />
-                }
-                {guardando ? 'GUARDANDO...' : 'GUARDAR ENTRENAMIENTO'}
-              </button>
-            </form>
-          </section>
-        </div>
+              <div>
+                <label className={clasesLabel}>Intensidad general</label>
+                <select
+                  value={intensidad}
+                  onChange={e => setIntensidad(e.target.value)}
+                  className={clasesInput}
+                >
+                  {Array.from({ length: 10 }, (_, i) => i + 1).map(numero => (
+                    <option key={numero} value={numero}>
+                      {numero}/10
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className={clasesLabel}>Duración total (min)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={duracion}
+                  onChange={e => setDuracion(e.target.value)}
+                  placeholder="Ej. 60"
+                  className={clasesInput}
+                />
+              </div>
+            </div>
+
+            {/* PESAS */}
+
+            {tipo === 'pesas' && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="font-black uppercase text-sm">
+                    Ejercicios realizados
+                  </h4>
+
+                  <button
+                    type="button"
+                    onClick={agregarEjercicio}
+                    className="text-xs font-black text-yellow-400 flex items-center gap-1"
+                  >
+                    <Plus className="w-4 h-4" />
+                    AGREGAR EJERCICIO
+                  </button>
+                </div>
+
+                {ejercicios.map((ejercicio, indice) => (
+                  <div
+                    key={indice}
+                    className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-black text-yellow-400 uppercase">
+                        EJERCICIO {indice + 1}
+                      </span>
+
+                      {ejercicios.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => eliminarEjercicio(indice)}
+                          className="text-zinc-500 hover:text-red-400"
+                          aria-label="Eliminar ejercicio"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+
+                    <input
+                      type="text"
+                      required
+                      value={ejercicio.exercise_name}
+                      onChange={e =>
+                        actualizarEjercicio(
+                          indice,
+                          'exercise_name',
+                          e.target.value
+                        )
+                      }
+                      placeholder="Nombre del ejercicio"
+                      className={clasesInput}
+                    />
+
+                    <div className="grid grid-cols-[0.6fr_1fr_1fr_auto] gap-2 text-[9px] text-zinc-500 uppercase font-bold">
+                      <span>Serie</span>
+                      <span>Reps</span>
+                      <span>Peso kg</span>
+                      <span />
+                    </div>
+
+                    {ejercicio.sets.map((serie, indiceSerie) => (
+                      <div
+                        key={indiceSerie}
+                        className="grid grid-cols-[0.6fr_1fr_1fr_auto] gap-2 items-center"
+                      >
+                        <span className="text-xs text-zinc-400 font-bold">
+                          {indiceSerie + 1}
+                        </span>
+
+                        <input
+                          type="number"
+                          min="1"
+                          step="1"
+                          required
+                          value={serie.reps}
+                          onChange={e =>
+                            actualizarSerie(
+                              indice,
+                              indiceSerie,
+                              'reps',
+                              e.target.value
+                            )
+                          }
+                          className="min-w-0 bg-black border border-zinc-700 rounded-lg px-2 py-2.5 text-white text-sm"
+                        />
+
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.5"
+                          required
+                          value={serie.weight_kg}
+                          onChange={e =>
+                            actualizarSerie(
+                              indice,
+                              indiceSerie,
+                              'weight_kg',
+                              e.target.value
+                            )
+                          }
+                          className="min-w-0 bg-black border border-zinc-700 rounded-lg px-2 py-2.5 text-white text-sm"
+                        />
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            eliminarSerie(indice, indiceSerie)
+                          }
+                          disabled={ejercicio.sets.length === 1}
+                          className="text-zinc-500 hover:text-red-400 disabled:opacity-20"
+                          aria-label="Eliminar serie"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+
+                    <button
+                      type="button"
+                      onClick={() => agregarSerie(indice)}
+                      className="text-xs text-yellow-400 font-bold flex items-center gap-1"
+                    >
+                      <Plus className="w-3 h-3" />
+                      AGREGAR SERIE
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* RESISTENCIA */}
+
+            {tipo === 'resistencia' && (
+              <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-4">
+                <div>
+                  <h4 className="font-black uppercase text-sm text-yellow-400">
+                    TRABAJO DE RESISTENCIA
+                  </h4>
+                  <p className="text-[11px] text-zinc-500 mt-1">
+                    Registrá las pasadas, intervalos y tiempos que realizaste.
+                  </p>
+                </div>
+
+                <div>
+                  <label className={clasesLabel}>
+                    Protocolo / descripción
+                  </label>
+                  <textarea
+                    rows="3"
+                    value={protocolo}
+                    onChange={e => setProtocolo(e.target.value)}
+                    placeholder="Ej.: 5 pasadas de velocidad, distancia, tiempo o recuperación..."
+                    className={`${clasesInput} resize-none`}
+                  />
+                </div>
+
+                <div>
+                  <label className={clasesLabel}>
+                    Descanso entre bloques (segundos)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={descanso}
+                    onChange={e => setDescanso(e.target.value)}
+                    className={clasesInput}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* CIRCUITOS */}
+
+            {tipo === 'circuitos' && (
+              <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-4">
+                <div>
+                  <h4 className="font-black uppercase text-sm text-yellow-400">
+                    CONFIGURACIÓN DEL CIRCUITO
+                  </h4>
+                  <p className="text-[11px] text-zinc-500 mt-1">
+                    Cargá la estructura del trabajo realizado.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className={clasesLabel}>
+                      Familia de ejercicios
+                    </label>
+                    <select
+                      value={familiaCircuito}
+                      onChange={e => setFamiliaCircuito(e.target.value)}
+                      className={clasesInput}
+                    >
+                      <option>Mixto</option>
+                      <option>Activadores</option>
+                      <option>Lanzamientos</option>
+                      <option>Dinámicos</option>
+                      <option>Azotes</option>
+                      <option>Saltos</option>
+                      <option>Fuerza</option>
+                      <option>Potencia</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className={clasesLabel}>
+                      Vueltas del circuito
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      value={vueltasCircuito}
+                      onChange={e => setVueltasCircuito(e.target.value)}
+                      className={clasesInput}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className={clasesLabel}>
+                    Descanso entre vueltas (segundos)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={descanso}
+                    onChange={e => setDescanso(e.target.value)}
+                    className={clasesInput}
+                  />
+                </div>
+
+                <div>
+                  <label className={clasesLabel}>
+                    Objetivo del circuito
+                  </label>
+                  <textarea
+                    rows="2"
+                    value={protocolo}
+                    onChange={e => setProtocolo(e.target.value)}
+                    placeholder="Ej.: fuerza y potencia, velocidad y resistencia..."
+                    className={`${clasesInput} resize-none`}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* SPARRING */}
+
+            {tipo === 'sparring' && (
+              <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+                <h4 className="font-black uppercase text-sm text-yellow-400">
+                  DATOS DEL GUANTEO
+                </h4>
+
+                <div>
+                  <label className={clasesLabel}>
+                    Compañero de guanteo (opcional)
+                  </label>
+                  <input
+                    type="text"
+                    value={companero}
+                    onChange={e => setCompanero(e.target.value)}
+                    placeholder="Nombre del compañero"
+                    className={clasesInput}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* ROUNDS / BLOQUES */}
+
+            {tipo !== 'pesas' && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h4 className="font-black uppercase text-sm">
+                      {tipo === 'circuitos'
+                        ? 'Bloques del circuito'
+                        : tipo === 'resistencia'
+                          ? 'Pasadas / intervalos'
+                          : tipo === 'sparring'
+                            ? 'Rounds de guanteo'
+                            : 'Rounds realizados'
+                      }
+                    </h4>
+
+                    <p className="text-[10px] text-zinc-500 mt-1">
+                      Cada bloque queda guardado en tu historial.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={agregarRound}
+                    className="text-xs font-black text-yellow-400 flex items-center gap-1"
+                  >
+                    <Plus className="w-4 h-4" />
+                    AGREGAR
+                  </button>
+                </div>
+
+                {rounds.map((round, indice) => (
+                  <div
+                    key={indice}
+                    className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-black text-yellow-400 uppercase">
+                        {tipo === 'circuitos'
+                          ? `BLOQUE ${indice + 1}`
+                          : tipo === 'resistencia'
+                            ? `PASADA ${indice + 1}`
+                            : `ROUND ${indice + 1}`
+                        }
+                      </span>
+
+                      {rounds.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => eliminarRound(indice)}
+                          className="text-zinc-500 hover:text-red-400"
+                          aria-label="Eliminar bloque"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className={clasesLabel}>
+                          Duración (segundos)
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          step="1"
+                          required
+                          value={round.duration_seconds}
+                          onChange={e =>
+                            actualizarRound(
+                              indice,
+                              'duration_seconds',
+                              e.target.value
+                            )
+                          }
+                          className={clasesInput}
+                        />
+                      </div>
+
+                      <div>
+                        <label className={clasesLabel}>
+                          Intensidad (1–10)
+                        </label>
+                        <select
+                          value={round.intensity}
+                          onChange={e =>
+                            actualizarRound(
+                              indice,
+                              'intensity',
+                              e.target.value
+                            )
+                          }
+                          className={clasesInput}
+                        >
+                          {Array.from({ length: 10 }, (_, i) => i + 1).map(numero => (
+                            <option key={numero} value={numero}>
+                              {numero}/10
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className={clasesLabel}>
+                        {tipo === 'resistencia'
+                          ? 'Tipo de pasada'
+                          : tipo === 'circuitos'
+                            ? 'Ejercicio / estación'
+                            : 'Objetivo del round'
+                        }
+                      </label>
+
+                      <input
+                        type="text"
+                        value={round.focus}
+                        onChange={e =>
+                          actualizarRound(
+                            indice,
+                            'focus',
+                            e.target.value
+                          )
+                        }
+                        placeholder={
+                          tipo === 'resistencia'
+                            ? 'Ej.: velocidad, recuperación, ritmo...'
+                            : tipo === 'circuitos'
+                              ? 'Ej.: saltos, lanzamientos, azotes...'
+                              : 'Ej.: técnica, defensa, ritmo...'
+                        }
+                        className={clasesInput}
+                      />
+                    </div>
+
+                    <div>
+                      <label className={clasesLabel}>
+                        Observaciones
+                      </label>
+
+                      <input
+                        type="text"
+                        value={round.notes}
+                        onChange={e =>
+                          actualizarRound(
+                            indice,
+                            'notes',
+                            e.target.value
+                          )
+                        }
+                        placeholder="Tiempo, distancia, repeticiones o sensaciones..."
+                        className={clasesInput}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* NOTAS GENERALES */}
+
+            <div>
+              <label className={clasesLabel}>
+                Notas generales de la sesión
+              </label>
+
+              <textarea
+                rows="3"
+                value={notas}
+                onChange={e => setNotas(e.target.value)}
+                placeholder="Sensaciones, observaciones, objetivos cumplidos..."
+                className={`${clasesInput} resize-none`}
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={guardando || cargando}
+              className="w-full bg-yellow-400 hover:bg-yellow-300 disabled:opacity-50 text-black font-black py-4 rounded-xl text-xs uppercase flex items-center justify-center gap-2"
+            >
+              {guardando
+                ? <Loader2 className="w-4 h-4 animate-spin" />
+                : <Save className="w-4 h-4" />
+              }
+
+              {guardando
+                ? 'GUARDANDO...'
+                : 'GUARDAR ENTRENAMIENTO'
+              }
+            </button>
+          </form>
+        </section>
       )}
 
       {/* =================================================
-          PESTAÑA: HISTORIAL
+          HISTORIAL
       ================================================= */}
 
       {pestana === 'historial' && (
         <section className="bg-zinc-950 border border-zinc-800 rounded-3xl p-5 sm:p-7 space-y-4">
+
           <div className="flex items-center justify-between gap-3">
             <div>
               <h3 className="text-lg font-black uppercase flex items-center gap-2">
                 <History className="w-5 h-5 text-yellow-400" />
                 HISTORIAL
               </h3>
+
               <p className="text-[11px] text-zinc-500 mt-1">
                 Todos tus entrenamientos registrados.
               </p>
@@ -1667,8 +1760,10 @@ export default function Entrenamiento() {
             <button
               type="button"
               onClick={cargarSesiones}
-              className="text-xs text-yellow-400 font-bold"
+              disabled={cargando}
+              className="text-xs text-yellow-400 font-bold flex items-center gap-2"
             >
+              <RefreshCw className={`w-4 h-4 ${cargando ? 'animate-spin' : ''}`} />
               ACTUALIZAR
             </button>
           </div>
@@ -1679,15 +1774,17 @@ export default function Entrenamiento() {
               Cargando historial...
             </div>
           ) : sesiones.length === 0 ? (
-            <p className="text-sm text-zinc-500 text-center py-8">
-              Todavía no hay sesiones registradas. Tu progreso empieza acá.
-            </p>
+            <EstadoVacio texto="Todavía no hay sesiones registradas. Tu progreso empieza acá." />
           ) : (
             <div className="space-y-3">
               {sesiones.map(sesion => {
                 const esPesas = sesion.session_type === 'pesas';
                 const ejerciciosSesion = sesion.training_exercises || [];
-                const roundsSesion = sesion.training_rounds || [];
+                const roundsSesion = (sesion.training_rounds || [])
+                  .slice()
+                  .sort((a, b) => a.round_number - b.round_number);
+
+                const detalles = sesion.session_details || {};
 
                 return (
                   <article
@@ -1697,8 +1794,9 @@ export default function Entrenamiento() {
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <p className="font-black text-sm uppercase">
-                          {esPesas ? 'Pesas' : 'Bolsa'}
+                          {ETIQUETAS[sesion.session_type] || sesion.session_type}
                         </p>
+
                         <p className="text-xs text-zinc-500 mt-1 flex items-center gap-1">
                           <CalendarDays className="w-3 h-3" />
                           {formatoFecha(sesion.session_date)}
@@ -1711,23 +1809,35 @@ export default function Entrenamiento() {
                     </div>
 
                     <div className="flex flex-wrap gap-3 text-[11px] text-zinc-400">
-                      {sesion.duration_minutes && (
-                        <span className="flex items-center gap-1">
-                          <Clock3 className="w-3 h-3" />
-                          {sesion.duration_minutes} min
+                      {sesion.duration_minutes !== null &&
+                        sesion.duration_minutes !== undefined && (
+                          <span className="flex items-center gap-1">
+                            <Clock3 className="w-3 h-3" />
+                            {sesion.duration_minutes} min
+                          </span>
+                        )}
+
+                      {esPesas ? (
+                        <span>
+                          {ejerciciosSesion.length} ejercicios
+                        </span>
+                      ) : (
+                        <span>
+                          {roundsSesion.length} bloques
                         </span>
                       )}
-                      {esPesas && <span>{ejerciciosSesion.length} ejercicios</span>}
-                      {!esPesas && <span>{roundsSesion.length} rounds</span>}
                     </div>
 
+                    {/* DETALLES DE PESAS */}
+
                     {esPesas && ejerciciosSesion.length > 0 && (
-                      <div className="space-y-2 border-t border-zinc-800 pt-3">
+                      <div className="space-y-3 border-t border-zinc-800 pt-3">
                         {ejerciciosSesion.map(ejercicio => (
                           <div key={ejercicio.id}>
                             <p className="text-xs font-bold text-zinc-200">
                               {ejercicio.exercise_name}
                             </p>
+
                             <div className="flex flex-wrap gap-1 mt-1">
                               {(ejercicio.training_sets || [])
                                 .slice()
@@ -1746,33 +1856,81 @@ export default function Entrenamiento() {
                       </div>
                     )}
 
+                    {/* DETALLES DE OTRAS MODALIDADES */}
+
                     {!esPesas && roundsSesion.length > 0 && (
                       <div className="space-y-2 border-t border-zinc-800 pt-3">
-                        {roundsSesion
-                          .slice()
-                          .sort((a, b) => a.round_number - b.round_number)
-                          .map(round => (
-                            <div
-                              key={round.id}
-                              className="flex items-start justify-between gap-2 text-xs"
-                            >
-                              <div>
-                                <span className="font-bold text-zinc-200">
-                                  Round {round.round_number}
-                                </span>
-                                <span className="text-zinc-500">
-                                  {' '}· {round.focus}
-                                </span>
-                                {round.notes && (
-                                  <p className="text-zinc-500 mt-1">{round.notes}</p>
-                                )}
-                              </div>
-                              <span className="text-zinc-400 whitespace-nowrap">
-                                {Math.floor(round.duration_seconds / 60)}:
-                                {String(round.duration_seconds % 60).padStart(2, '0')} min
+                        {roundsSesion.map(round => (
+                          <div
+                            key={round.id}
+                            className="flex items-start justify-between gap-3 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <span className="font-bold text-zinc-200">
+                                Bloque {round.round_number}
                               </span>
+
+                              <span className="text-zinc-500">
+                                {' '}· {round.focus}
+                              </span>
+
+                              {round.notes && (
+                                <p className="text-zinc-500 mt-1">
+                                  {round.notes}
+                                </p>
+                              )}
                             </div>
-                          ))}
+
+                            <span className="text-zinc-400 whitespace-nowrap">
+                              {formatoDuracion(round.duration_seconds)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* DATOS ESPECÍFICOS */}
+
+                    {(detalles.protocolo ||
+                      detalles.descanso_seconds !== null ||
+                      detalles.familia_circuito ||
+                      detalles.companero) && (
+                      <div className="bg-black/40 rounded-xl p-3 space-y-2">
+                        {detalles.protocolo && (
+                          <div>
+                            <p className="text-[9px] text-zinc-500 uppercase font-bold">
+                              Protocolo / objetivo
+                            </p>
+                            <p className="text-xs text-zinc-300 whitespace-pre-line mt-1">
+                              {detalles.protocolo}
+                            </p>
+                          </div>
+                        )}
+
+                        {detalles.descanso_seconds !== null &&
+                          detalles.descanso_seconds !== undefined && (
+                            <p className="text-[10px] text-zinc-400">
+                              Descanso: {detalles.descanso_seconds} segundos
+                            </p>
+                          )}
+
+                        {detalles.familia_circuito && (
+                          <p className="text-[10px] text-zinc-400">
+                            Familia: {detalles.familia_circuito}
+                          </p>
+                        )}
+
+                        {detalles.vueltas_circuito && (
+                          <p className="text-[10px] text-zinc-400">
+                            Vueltas: {detalles.vueltas_circuito}
+                          </p>
+                        )}
+
+                        {detalles.companero && (
+                          <p className="text-[10px] text-zinc-400">
+                            Compañero: {detalles.companero}
+                          </p>
+                        )}
                       </div>
                     )}
 
