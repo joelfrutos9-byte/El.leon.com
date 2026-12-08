@@ -24,6 +24,7 @@ import MiCampamento from './MiCampamento';
 import SeguimientoAtleta from './SeguimientoAtleta';
 import MiProgreso from './MiProgreso';
 import GoogleSheetsConnect from './componentes/GoogleSheetsConnect';
+import NutricionPersonal from './NutricionPersonal';
 
 const ADMIN_EMAIL = 'joelfrutosdiaz10@gmail.com';
 
@@ -221,7 +222,7 @@ export default function MiEspacio({ session }) {
   const tituloSeccion = {
     entrenamiento: 'Entrenamiento',
     campamento: 'Mi Campamento',
-    alimentacion: 'Alimentación',
+    alimentacion: esJoel ? 'Mi nutrición' : 'Alimentación',
     recuperacion: 'Recuperación'
   };
 
@@ -445,14 +446,27 @@ export default function MiEspacio({ session }) {
             <MiCampamento />
           )}
 
-          {(seccion === 'alimentacion' ||
-            seccion === 'recuperacion') && (
+          {seccion === 'alimentacion' && (
+            esJoel ? (
+              <NutricionPersonal />
+            ) : (
+              <div className="space-y-3">
+                <div className="rounded-2xl border border-yellow-400/20 bg-yellow-400/5 p-4">
+                  <p className="text-xs leading-relaxed text-zinc-300">
+                    Registrá tus comidas, peso corporal y consumo de agua. Todo queda asociado a tu cuenta.
+                  </p>
+                </div>
+
+                <SeguimientoAtleta />
+              </div>
+            )
+          )}
+
+          {seccion === 'recuperacion' && (
             <div className="space-y-3">
               <div className="rounded-2xl border border-yellow-400/20 bg-yellow-400/5 p-4">
                 <p className="text-xs leading-relaxed text-zinc-300">
-                  {seccion === 'alimentacion'
-                    ? 'Registrá tus comidas, peso corporal y consumo de agua. Todo queda asociado a tu cuenta.'
-                    : 'Controlá tu descanso, energía, fatiga y molestias musculares para acompañar tu preparación.'}
+                  Controlá tu descanso, energía, fatiga y molestias musculares para acompañar tu preparación.
                 </p>
               </div>
 
