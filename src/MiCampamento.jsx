@@ -1,18 +1,19 @@
 
 import React, { useEffect, useState } from 'react';
 import {
-  Flag, CalendarDays, Target, Dumbbell, Plus, Trash2, Save,
-  Loader2, Shield, Trophy, ExternalLink, CheckCircle2,
-  History, Archive, RotateCcw, ChevronRight
+  Flag, CalendarDays, Target, Plus, Trash2, Save,
+  Loader2, Shield, Trophy, History, Archive,
+  RotateCcw, ChevronRight, ChevronDown, CheckCircle2
 } from 'lucide-react';
 
 import { supabase } from './supabaseClient';
-import ImportedRoutines from './ImportedRoutines';
 
 const DIAS = [
   'Lunes', 'Martes', 'Miércoles', 'Jueves',
   'Viernes', 'Sábado', 'Domingo'
 ];
+
+const HOY_INDEX = [6, 0, 1, 2, 3, 4, 5][new Date().getDay()];
 
 const crearCampamentoVacio = () => ({
   nombre: 'Mi preparación',
@@ -47,8 +48,6 @@ const inputClass =
 const labelClass =
   'block text-[10px] font-black uppercase tracking-wider text-zinc-400 mb-2';
 
-const HOY_INDEX = [6, 0, 1, 2, 3, 4, 5][new Date().getDay()];
-
 function normalizarCampamento(datos) {
   const base = crearCampamentoVacio();
   const semanaGuardada = Array.isArray(datos?.semana)
@@ -71,26 +70,14 @@ function normalizarCampamento(datos) {
   };
 }
 
-function obtenerClaveRutina(tipo) {
-  const normalizado = (tipo || '').toLowerCase();
-
-  if (normalizado === 'pesas' || normalizado === 'resistencia') {
-    return 'pesas';
-  }
-
-  if (normalizado === 'bolsa') return 'bolsa';
-
-  if (normalizado === 'circuito' || normalizado === 'circuitos') {
-    return 'circuitos';
-  }
-
-  return null;
-}
-
 function fechaLegible(fecha) {
   if (!fecha) return 'Sin fecha';
 
-  return new Date(fecha).toLocaleDateString('es-AR', {
+  const valor = new Date(fecha.length === 10 ? `${fecha}T12:00:00` : fecha);
+
+  if (Number.isNaN(valor.getTime())) return 'Sin fecha';
+
+  return valor.toLocaleDateString('es-AR', {
     day: '2-digit',
     month: 'short',
     year: 'numeric'
@@ -104,15 +91,10 @@ export default function MiCampamento() {
   const [campamentoId, setCampamentoId] = useState(null);
   const [esActivo, setEsActivo] = useState(true);
 
-  const [linksRutinas, setLinksRutinas] = useState({
-    pesas: '',
-    bolsa: '',
-    circuitos: ''
-  });
-
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState('');
+  const [diaAbierto, setDiaAbierto] = useState(DIAS[HOY_INDEX]);
 
   const totalSesiones = campamento.semana.reduce(
     (total, dia) => total + dia.sesiones.length,
@@ -125,7 +107,9 @@ export default function MiCampamento() {
     0
   );
 
-  const campamentosAnteriores = campamentos.filter(item => !item.is_active);
+  const campamentosAnteriores = campamentos.filter(
+    item => !item.is_active
+  );
 
   useEffect(() => {
     let activo = true;
@@ -138,19 +122,14 @@ export default function MiCampamento() {
         if (authError) throw authError;
 
         const user = authData?.user;
-        if (!user) throw new Error('Iniciá sesión para continuar.');
+
+        if (!user) {
+          throw new Error('Iniciá sesión para continuar.');
+        }
 
         if (!activo) return;
 
         setUsuario(user);
-
-        const links = user.user_metadata?.personal_routine_links || {};
-
-        setLinksRutinas({
-          pesas: links.pesas || '',
-          bolsa: links.bolsa || '',
-          circuitos: links.circuitos || links.circuito || ''
-        });
 
         const { data, error } = await supabase
           .from('athlete_training_camps')
@@ -162,24 +141,24 @@ export default function MiCampamento() {
 
         let filas = data || [];
 
-        // Migración automática de la preparación anterior.
-        // Solo se ejecuta si todavía no hay campamentos en la tabla.
+        // Recupera la preparación anterior si todavía no fue migrada.
         const legado = user.user_metadata?.mi_campamento;
 
         if (filas.length === 0 && legado) {
           const campamentoAnterior = normalizarCampamento(legado);
 
-          const { data: migrado, error: errorMigracion } = await supabase
-            .from('athlete_training_camps')
-            .insert({
-              user_id: user.id,
-              name: campamentoAnterior.nombre || 'Mi preparación',
-              status: campamentoAnterior.estado || 'Planificación',
-              is_active: true,
-              camp_data: campamentoAnterior
-            })
-            .select()
-            .single();
+          const { data: migrado, error: errorMigracion } =
+            await supabase
+              .from('athlete_training_camps')
+              .insert({
+                user_id: user.id,
+                name: campamentoAnterior.nombre || 'Mi preparación',
+                status: campamentoAnterior.estado || 'Planificación',
+                is_active: true,
+                camp_data: campamentoAnterior
+              })
+              .select()
+              .single();
 
           if (errorMigracion) throw errorMigracion;
 
@@ -204,7 +183,9 @@ export default function MiCampamento() {
         }
       } catch (error) {
         if (activo) {
-          setMensaje(error.message || 'No se pudieron cargar los campamentos.');
+          setMensaje(
+            error.message || 'No se pudieron cargar los campamentos.'
+          );
         }
       } finally {
         if (activo) setCargando(false);
@@ -244,6 +225,8 @@ export default function MiCampamento() {
   };
 
   const agregarSesion = dia => {
+    setDiaAbierto(dia);
+
     setCampamento(actual => ({
       ...actual,
       semana: actual.semana.map(item =>
@@ -264,7 +247,9 @@ export default function MiCampamento() {
         item.dia === dia
           ? {
               ...item,
-              sesiones: item.sesiones.filter(sesion => sesion.id !== id)
+              sesiones: item.sesiones.filter(
+                sesion => sesion.id !== id
+              )
             }
           : item
       )
@@ -275,6 +260,7 @@ export default function MiCampamento() {
     setCampamentoId(item.id);
     setCampamento(normalizarCampamento(item.camp_data));
     setEsActivo(Boolean(item.is_active));
+    setDiaAbierto(DIAS[HOY_INDEX]);
     setMensaje('');
   };
 
@@ -282,6 +268,7 @@ export default function MiCampamento() {
     setCampamentoId(null);
     setCampamento(crearCampamentoVacio());
     setEsActivo(true);
+    setDiaAbierto(DIAS[HOY_INDEX]);
     setMensaje('Nueva preparación. Completá los datos y guardala.');
   };
 
@@ -295,14 +282,19 @@ export default function MiCampamento() {
       }
     });
 
-    if (!error && data?.user) {
-      setUsuario(data.user);
-    }
+    if (error) throw error;
+
+    if (data?.user) setUsuario(data.user);
   };
 
   const guardarCampamento = async () => {
     if (!usuario) {
       setMensaje('Necesitás iniciar sesión para guardar.');
+      return;
+    }
+
+    if (!esActivo && campamentoId) {
+      setMensaje('Reactivá este campamento antes de modificarlo.');
       return;
     }
 
@@ -331,9 +323,10 @@ export default function MiCampamento() {
           .single();
 
         if (error) throw error;
+
         guardado = data;
       } else {
-        // Al crear una preparación nueva, la anterior queda archivada.
+        // Se archiva la preparación activa antes de crear otra.
         const { error: errorArchivo } = await supabase
           .from('athlete_training_camps')
           .update({ is_active: false })
@@ -353,18 +346,24 @@ export default function MiCampamento() {
           .single();
 
         if (error) throw error;
+
         guardado = data;
       }
 
       setCampamentoId(guardado.id);
       setEsActivo(Boolean(guardado.is_active));
+      setCampamento(datos);
 
       setCampamentos(actual => {
-        const sinActual = actual.filter(item => item.id !== guardado.id);
+        const sinActual = actual.filter(
+          item => item.id !== guardado.id
+        );
 
         const actualizados = sinActual.map(item => ({
           ...item,
-          is_active: guardado.is_active ? false : item.is_active
+          is_active: guardado.is_active
+            ? false
+            : item.is_active
         }));
 
         return [guardado, ...actualizados];
@@ -376,7 +375,9 @@ export default function MiCampamento() {
 
       setMensaje('¡Campamento guardado correctamente!');
     } catch (error) {
-      setMensaje(error.message || 'No se pudo guardar el campamento.');
+      setMensaje(
+        error.message || 'No se pudo guardar el campamento.'
+      );
     } finally {
       setGuardando(false);
     }
@@ -416,18 +417,23 @@ export default function MiCampamento() {
 
       setEsActivo(false);
 
-      const { data, error: errorMetadata } = await supabase.auth.updateUser({
-        data: {
-          ...(usuario.user_metadata || {}),
-          mi_campamento: null
-        }
-      });
+      const { data, error: errorMetadata } =
+        await supabase.auth.updateUser({
+          data: {
+            ...(usuario.user_metadata || {}),
+            mi_campamento: null
+          }
+        });
 
-      if (!errorMetadata && data?.user) setUsuario(data.user);
+      if (!errorMetadata && data?.user) {
+        setUsuario(data.user);
+      }
 
       setMensaje('Campamento archivado. Ya está en tu historial.');
     } catch (error) {
-      setMensaje(error.message || 'No se pudo archivar el campamento.');
+      setMensaje(
+        error.message || 'No se pudo archivar el campamento.'
+      );
     } finally {
       setGuardando(false);
     }
@@ -469,15 +475,33 @@ export default function MiCampamento() {
       );
 
       setEsActivo(true);
+
       await sincronizarResumen(campamento);
 
       setMensaje('¡Campamento reactivado!');
     } catch (error) {
-      setMensaje(error.message || 'No se pudo reactivar el campamento.');
+      setMensaje(
+        error.message || 'No se pudo reactivar el campamento.'
+      );
     } finally {
       setGuardando(false);
     }
   };
+
+  const guardarVisible = (
+    <button
+      type="button"
+      onClick={guardarCampamento}
+      disabled={guardando || (!esActivo && Boolean(campamentoId))}
+      className="w-full flex items-center justify-center gap-2 bg-yellow-400 hover:bg-yellow-300 disabled:opacity-50 text-black font-black uppercase text-xs py-4 rounded-xl transition"
+    >
+      {guardando
+        ? <Loader2 className="w-4 h-4 animate-spin" />
+        : <Save className="w-4 h-4" />
+      }
+      {guardando ? 'Guardando...' : 'Guardar campamento'}
+    </button>
+  );
 
   if (cargando) {
     return (
@@ -508,7 +532,7 @@ export default function MiCampamento() {
           </h2>
 
           <p className="text-xs text-zinc-400 mt-2">
-            Cada preparación queda guardada para que puedas volver a consultarla.
+            El seguimiento general de tu preparación, separado de tus rutinas y registros diarios.
           </p>
 
           <div className="grid grid-cols-2 gap-3 mt-5">
@@ -533,7 +557,24 @@ export default function MiCampamento() {
         </div>
       </section>
 
-      {/* SELECTOR E HISTORIAL */}
+      {/* GUARDADO ACCESIBLE */}
+      <section className="bg-zinc-950 border border-yellow-400/20 rounded-2xl p-4 space-y-2">
+        {guardarVisible}
+        {mensaje && (
+          <p className={`text-xs text-center ${
+            mensaje.startsWith('¡') ||
+            mensaje.includes('archivado') ||
+            mensaje.includes('reactivado') ||
+            mensaje.includes('Nueva preparación')
+              ? 'text-green-400'
+              : 'text-red-400'
+          }`}>
+            {mensaje}
+          </p>
+        )}
+      </section>
+
+      {/* HISTORIAL */}
       <section className="bg-zinc-950 border border-zinc-800 rounded-3xl p-5 space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -576,7 +617,9 @@ export default function MiCampamento() {
                       {item.name || 'Mi preparación'}
                     </p>
                     <p className="mt-1 text-[10px] text-zinc-500">
-                      {fechaLegible(item.camp_data?.fechaInicio || item.created_at)}
+                      {fechaLegible(
+                        item.camp_data?.fechaInicio || item.created_at
+                      )}
                     </p>
                   </div>
 
@@ -599,12 +642,12 @@ export default function MiCampamento() {
         {campamentosAnteriores.length > 0 && (
           <p className="text-[10px] text-zinc-500">
             Tenés {campamentosAnteriores.length} preparación(es) archivada(s).
-            Seleccioná cualquiera para consultar sus datos.
+            Seleccioná cualquiera para consultarla.
           </p>
         )}
       </section>
 
-      {/* ESTADO DEL CAMPAMENTO SELECCIONADO */}
+      {/* ESTADO DEL CAMPAMENTO */}
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
         <div>
           <p className="text-[9px] font-black uppercase tracking-wider text-zinc-500">
@@ -654,6 +697,17 @@ export default function MiCampamento() {
         <p className="text-xs text-zinc-400">
           {totalSesiones} sesiones planificadas · {sesionesRealizadas} realizadas
         </p>
+
+        <div className="h-2 rounded-full bg-zinc-800 overflow-hidden">
+          <div
+            className="h-full bg-yellow-400 rounded-full transition-all"
+            style={{
+              width: `${totalSesiones > 0
+                ? (sesionesRealizadas / totalSesiones) * 100
+                : 0}%`
+            }}
+          />
+        </div>
       </section>
 
       {/* DATOS GENERALES */}
@@ -669,6 +723,7 @@ export default function MiCampamento() {
             value={campamento.nombre}
             onChange={e => actualizarCampo('nombre', e.target.value)}
             placeholder="Ej. Preparación para campeonato"
+            disabled={!esActivo && Boolean(campamentoId)}
           />
         </div>
 
@@ -680,6 +735,7 @@ export default function MiCampamento() {
               className={inputClass}
               value={campamento.fechaInicio}
               onChange={e => actualizarCampo('fechaInicio', e.target.value)}
+              disabled={!esActivo && Boolean(campamentoId)}
             />
           </div>
 
@@ -690,6 +746,7 @@ export default function MiCampamento() {
               className={inputClass}
               value={campamento.fechaPelea}
               onChange={e => actualizarCampo('fechaPelea', e.target.value)}
+              disabled={!esActivo && Boolean(campamentoId)}
             />
           </div>
 
@@ -699,6 +756,7 @@ export default function MiCampamento() {
               className={inputClass}
               value={campamento.categoria}
               onChange={e => actualizarCampo('categoria', e.target.value)}
+              disabled={!esActivo && Boolean(campamentoId)}
             >
               <option>Amateur</option>
               <option>Profesional</option>
@@ -716,6 +774,7 @@ export default function MiCampamento() {
               value={campamento.pesoObjetivo}
               onChange={e => actualizarCampo('pesoObjetivo', e.target.value)}
               placeholder="Ej. 56"
+              disabled={!esActivo && Boolean(campamentoId)}
             />
           </div>
 
@@ -726,6 +785,7 @@ export default function MiCampamento() {
               value={campamento.gimnasio}
               onChange={e => actualizarCampo('gimnasio', e.target.value)}
               placeholder="Nombre del gimnasio"
+              disabled={!esActivo && Boolean(campamentoId)}
             />
           </div>
 
@@ -736,6 +796,7 @@ export default function MiCampamento() {
               value={campamento.entrenador}
               onChange={e => actualizarCampo('entrenador', e.target.value)}
               placeholder="Nombre del entrenador"
+              disabled={!esActivo && Boolean(campamentoId)}
             />
           </div>
         </div>
@@ -746,6 +807,7 @@ export default function MiCampamento() {
             className={inputClass}
             value={campamento.estado}
             onChange={e => actualizarCampo('estado', e.target.value)}
+            disabled={!esActivo && Boolean(campamentoId)}
           >
             <option>Planificación</option>
             <option>Preparación general</option>
@@ -774,6 +836,7 @@ export default function MiCampamento() {
             value={campamento.objetivoPrincipal}
             onChange={e => actualizarCampo('objetivoPrincipal', e.target.value)}
             placeholder="¿Qué querés conseguir en este campamento?"
+            disabled={!esActivo && Boolean(campamentoId)}
           />
         </div>
 
@@ -785,6 +848,7 @@ export default function MiCampamento() {
             value={campamento.objetivosTecnicos}
             onChange={e => actualizarCampo('objetivosTecnicos', e.target.value)}
             placeholder="Desplazamientos, ángulos, combinaciones..."
+            disabled={!esActivo && Boolean(campamentoId)}
           />
         </div>
 
@@ -796,6 +860,7 @@ export default function MiCampamento() {
             value={campamento.objetivosFisicos}
             onChange={e => actualizarCampo('objetivosFisicos', e.target.value)}
             placeholder="Resistencia, velocidad, fuerza, recuperación..."
+            disabled={!esActivo && Boolean(campamentoId)}
           />
         </div>
 
@@ -807,11 +872,12 @@ export default function MiCampamento() {
             value={campamento.observaciones}
             onChange={e => actualizarCampo('observaciones', e.target.value)}
             placeholder="Notas importantes de la preparación..."
+            disabled={!esActivo && Boolean(campamentoId)}
           />
         </div>
       </section>
 
-      {/* PLANIFICACIÓN SEMANAL */}
+      {/* PLANIFICACIÓN SEMANAL PLEGABLE */}
       <section className="bg-zinc-950 border border-zinc-800 rounded-3xl p-5 space-y-4">
         <div className="flex items-center gap-2">
           <CalendarDays className="w-5 h-5 text-yellow-400" />
@@ -820,213 +886,226 @@ export default function MiCampamento() {
               Planificación semanal
             </h3>
             <p className="text-[10px] text-zinc-500 mt-1">
-              Organizá tus sesiones y accedé a cada rutina desde su día.
+              Abrí cada día para consultar o modificar sus sesiones.
             </p>
           </div>
         </div>
 
-        <div className="bg-yellow-400/5 border border-yellow-400/15 rounded-xl p-3">
-          <p className="text-[10px] text-zinc-300 leading-relaxed">
-            Los circuitos del martes y jueves utilizan el mismo Google Sheets.
-          </p>
-        </div>
+        {campamento.semana.map((dia, indice) => {
+          const abierto = diaAbierto === dia.dia;
+          const realizadas = dia.sesiones.filter(
+            sesion => sesion.realizada
+          ).length;
 
-        {campamento.semana.map((dia, indice) => (
-          <div
-            key={dia.dia}
-            className={`border rounded-2xl p-3 space-y-3 ${
-              indice === HOY_INDEX
-                ? 'border-yellow-400/40 bg-yellow-400/[0.03]'
-                : 'border-zinc-800'
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <h4 className="text-xs font-black uppercase text-yellow-400">
-                  {dia.dia}
-                </h4>
-
-                {indice === HOY_INDEX && (
-                  <span className="text-[8px] font-black uppercase text-black bg-yellow-400 px-2 py-1 rounded-full">
-                    Hoy
-                  </span>
-                )}
-              </div>
-
+          return (
+            <div
+              key={dia.dia}
+              className={`border rounded-2xl overflow-hidden ${
+                indice === HOY_INDEX
+                  ? 'border-yellow-400/40'
+                  : 'border-zinc-800'
+              }`}
+            >
               <button
                 type="button"
-                onClick={() => agregarSesion(dia.dia)}
-                className="flex items-center gap-1 text-[10px] font-bold text-white bg-zinc-800 px-3 py-2 rounded-lg"
+                onClick={() => setDiaAbierto(abierto ? '' : dia.dia)}
+                className="w-full flex items-center justify-between gap-3 p-4 text-left bg-zinc-900"
               >
-                <Plus className="w-3.5 h-3.5" />
-                Agregar sesión
-              </button>
-            </div>
+                <div className="flex items-center gap-3 min-w-0">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h4 className="text-xs font-black uppercase text-white">
+                        {dia.dia}
+                      </h4>
 
-            {dia.sesiones.length === 0 && (
-              <p className="text-[10px] text-zinc-600 py-2">
-                No hay sesiones planificadas.
-              </p>
-            )}
-
-            {dia.sesiones.map(sesion => {
-              const claveRutina = obtenerClaveRutina(sesion.tipo);
-              const linkRutina = claveRutina
-                ? linksRutinas[claveRutina]
-                : '';
-
-              return (
-                <div
-                  key={sesion.id}
-                  className="bg-zinc-900 rounded-xl p-3 space-y-3"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <label className="flex items-center gap-2 text-[10px] font-bold text-zinc-300">
-                      <input
-                        type="checkbox"
-                        checked={Boolean(sesion.realizada)}
-                        onChange={e => actualizarSesion(
-                          dia.dia, sesion.id, 'realizada', e.target.checked
-                        )}
-                        className="accent-yellow-400 w-4 h-4"
-                      />
-                      Sesión realizada
-                    </label>
-
-                    <button
-                      type="button"
-                      onClick={() => eliminarSesion(dia.dia, sesion.id)}
-                      className="text-zinc-600 hover:text-red-400 p-1"
-                      title="Eliminar sesión"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  <input
-                    className={inputClass}
-                    value={sesion.nombre}
-                    onChange={e => actualizarSesion(
-                      dia.dia, sesion.id, 'nombre', e.target.value
-                    )}
-                    placeholder="Nombre de la sesión"
-                  />
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <select
-                      className={inputClass}
-                      value={sesion.tipo}
-                      onChange={e => actualizarSesion(
-                        dia.dia, sesion.id, 'tipo', e.target.value
-                      )}
-                    >
-                      <option>Boxeo</option>
-                      <option>Pesas</option>
-                      <option>Bolsa</option>
-                      <option>Circuito</option>
-                      <option>Resistencia</option>
-                      <option>Sparring</option>
-                      <option>Movilidad</option>
-                      <option>Descanso</option>
-                      <option>Otro</option>
-                    </select>
-
-                    <input
-                      className={inputClass}
-                      value={sesion.horario}
-                      onChange={e => actualizarSesion(
-                        dia.dia, sesion.id, 'horario', e.target.value
-                      )}
-                      placeholder="Horario"
-                    />
-
-                    <input
-                      type="number"
-                      min="0"
-                      className={inputClass}
-                      value={sesion.duracion}
-                      onChange={e => actualizarSesion(
-                        dia.dia, sesion.id, 'duracion', e.target.value
-                      )}
-                      placeholder="Duración (min)"
-                    />
-                  </div>
-
-                  {claveRutina && (
-                    <div className="rounded-xl border border-zinc-800 p-3">
-                      {linkRutina ? (
-                        <a
-                          href={linkRutina}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center justify-between gap-3 text-yellow-400"
-                        >
-                          <span className="flex items-center gap-2 text-[10px] font-black uppercase">
-                            <Dumbbell className="w-4 h-4" />
-                            Abrir rutina de {sesion.tipo}
-                          </span>
-                          <ExternalLink className="w-4 h-4 shrink-0" />
-                        </a>
-                      ) : (
-                        <p className="text-[10px] text-zinc-500">
-                          Todavía no hay un documento asociado a esta rutina.
-                        </p>
+                      {indice === HOY_INDEX && (
+                        <span className="text-[8px] font-black uppercase text-black bg-yellow-400 px-2 py-1 rounded-full">
+                          Hoy
+                        </span>
                       )}
                     </div>
-                  )}
 
-                  <textarea
-                    rows={2}
-                    className={inputClass}
-                    value={sesion.notas}
-                    onChange={e => actualizarSesion(
-                      dia.dia, sesion.id, 'notas', e.target.value
-                    )}
-                    placeholder="Contenido o indicaciones de la sesión..."
-                  />
-
-                  {sesion.realizada && (
-                    <div className="flex items-center gap-1.5 text-green-400 text-[10px] font-bold">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      Actividad completada
-                    </div>
-                  )}
+                    <p className="text-[10px] text-zinc-500 mt-1">
+                      {dia.sesiones.length === 0
+                        ? 'Sin sesiones'
+                        : `${dia.sesiones.length} sesión(es) · ${realizadas} realizada(s)`}
+                    </p>
+                  </div>
                 </div>
-              );
-            })}
-          </div>
-        ))}
+
+                <div className="flex items-center gap-2">
+                  {realizadas > 0 && (
+                    <CheckCircle2 className="w-4 h-4 text-green-400" />
+                  )}
+                  {abierto
+                    ? <ChevronDown className="w-4 h-4 text-yellow-400" />
+                    : <ChevronRight className="w-4 h-4 text-zinc-500" />
+                  }
+                </div>
+              </button>
+
+              {abierto && (
+                <div className="p-3 space-y-3">
+                  {dia.sesiones.length === 0 && (
+                    <p className="text-[10px] text-zinc-500 py-2">
+                      No hay sesiones planificadas para este día.
+                    </p>
+                  )}
+
+                  {dia.sesiones.map(sesion => (
+                    <div
+                      key={sesion.id}
+                      className="bg-zinc-900 border border-zinc-800 rounded-xl p-3 space-y-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="flex items-center gap-2 text-[10px] font-bold text-zinc-300">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(sesion.realizada)}
+                            onChange={e => actualizarSesion(
+                              dia.dia,
+                              sesion.id,
+                              'realizada',
+                              e.target.checked
+                            )}
+                            disabled={!esActivo && Boolean(campamentoId)}
+                            className="accent-yellow-400 w-4 h-4"
+                          />
+                          Sesión realizada
+                        </label>
+
+                        <button
+                          type="button"
+                          onClick={() => eliminarSesion(dia.dia, sesion.id)}
+                          disabled={!esActivo && Boolean(campamentoId)}
+                          className="text-zinc-600 hover:text-red-400 p-1 disabled:opacity-30"
+                          title="Eliminar sesión"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <input
+                        className={inputClass}
+                        value={sesion.nombre}
+                        onChange={e => actualizarSesion(
+                          dia.dia,
+                          sesion.id,
+                          'nombre',
+                          e.target.value
+                        )}
+                        placeholder="Nombre de la sesión"
+                        disabled={!esActivo && Boolean(campamentoId)}
+                      />
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <select
+                          className={inputClass}
+                          value={sesion.tipo}
+                          onChange={e => actualizarSesion(
+                            dia.dia,
+                            sesion.id,
+                            'tipo',
+                            e.target.value
+                          )}
+                          disabled={!esActivo && Boolean(campamentoId)}
+                        >
+                          <option>Boxeo</option>
+                          <option>Pesas</option>
+                          <option>Bolsa</option>
+                          <option>Circuito</option>
+                          <option>Resistencia</option>
+                          <option>Sparring</option>
+                          <option>Movilidad</option>
+                          <option>Descanso</option>
+                          <option>Otro</option>
+                        </select>
+
+                        <input
+                          className={inputClass}
+                          value={sesion.horario}
+                          onChange={e => actualizarSesion(
+                            dia.dia,
+                            sesion.id,
+                            'horario',
+                            e.target.value
+                          )}
+                          placeholder="Horario"
+                          disabled={!esActivo && Boolean(campamentoId)}
+                        />
+
+                        <input
+                          type="number"
+                          min="0"
+                          className={inputClass}
+                          value={sesion.duracion}
+                          onChange={e => actualizarSesion(
+                            dia.dia,
+                            sesion.id,
+                            'duracion',
+                            e.target.value
+                          )}
+                          placeholder="Duración (min)"
+                          disabled={!esActivo && Boolean(campamentoId)}
+                        />
+                      </div>
+
+                      <textarea
+                        rows={2}
+                        className={inputClass}
+                        value={sesion.notas}
+                        onChange={e => actualizarSesion(
+                          dia.dia,
+                          sesion.id,
+                          'notas',
+                          e.target.value
+                        )}
+                        placeholder="Contenido o indicaciones de la sesión..."
+                        disabled={!esActivo && Boolean(campamentoId)}
+                      />
+
+                      {sesion.realizada && (
+                        <div className="flex items-center gap-1.5 text-green-400 text-[10px] font-bold">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          Actividad completada
+                        </div>
+                      )}
+                    </div>
+                  ))}
+
+                  <button
+                    type="button"
+                    onClick={() => agregarSesion(dia.dia)}
+                    disabled={!esActivo && Boolean(campamentoId)}
+                    className="w-full flex items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-700 bg-zinc-900/50 px-3 py-3 text-[10px] font-black uppercase text-yellow-400 disabled:opacity-30"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Agregar sesión a {dia.dia}
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </section>
 
-      {/* RUTINAS IMPORTADAS */}
-      <ImportedRoutines />
-
-      {/* GUARDADO */}
+      {/* GUARDADO FINAL */}
       <section className="bg-zinc-950 border border-yellow-400/20 rounded-3xl p-5 space-y-3">
         <div className="flex items-center gap-2 text-zinc-400">
           <Shield className="w-4 h-4 text-yellow-400" />
           <p className="text-[10px]">
-            Cada campamento se guarda en tu cuenta y queda separado de los anteriores.
+            Tus preparaciones se guardan en tu cuenta y el historial se conserva al archivarlas.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={guardarCampamento}
-          disabled={guardando}
-          className="w-full flex items-center justify-center gap-2 bg-yellow-400 hover:bg-yellow-300 disabled:opacity-50 text-black font-black uppercase text-xs py-4 rounded-xl"
-        >
-          {guardando
-            ? <Loader2 className="w-4 h-4 animate-spin" />
-            : <Save className="w-4 h-4" />
-          }
-          {guardando ? 'Guardando...' : 'Guardar campamento'}
-        </button>
+        {guardarVisible}
 
         {mensaje && (
           <p className={`text-xs text-center ${
-            mensaje.startsWith('¡') || mensaje.includes('archivado') ||
-            mensaje.includes('reactivado') || mensaje.includes('Nueva preparación')
+            mensaje.startsWith('¡') ||
+            mensaje.includes('archivado') ||
+            mensaje.includes('reactivado') ||
+            mensaje.includes('Nueva preparación')
               ? 'text-green-400'
               : 'text-red-400'
           }`}>
