@@ -13,7 +13,8 @@ import {
   BarChart3,
   Battery,
   ShieldCheck,
-  Scale
+  Scale,
+  CalendarDays
 } from 'lucide-react';
 
 /* --------------------------------
@@ -22,9 +23,7 @@ import {
 
 const fechaLocal = valor => {
   if (!valor) return null;
-
   const fecha = new Date(`${valor}T12:00:00`);
-
   return Number.isNaN(fecha.getTime()) ? null : fecha;
 };
 
@@ -35,7 +34,6 @@ const promedio = valores => {
     .filter(Number.isFinite);
 
   if (!validos.length) return null;
-
   return validos.reduce((a, b) => a + b, 0) / validos.length;
 };
 
@@ -45,16 +43,13 @@ const formato = (valor, decimales = 1) => {
     valor === undefined ||
     valor === '' ||
     !Number.isFinite(Number(valor))
-  ) {
-    return '—';
-  }
+  ) return '—';
 
   return Number(valor).toFixed(decimales);
 };
 
 const fechaCorta = valor => {
   const fecha = fechaLocal(valor);
-
   if (!fecha) return '';
 
   return fecha.toLocaleDateString('es-AR', {
@@ -65,9 +60,7 @@ const fechaCorta = valor => {
 
 const ordenarPorFecha = registros =>
   [...registros].sort((a, b) =>
-    String(a.log_date || '').localeCompare(
-      String(b.log_date || '')
-    )
+    String(a.log_date || '').localeCompare(String(b.log_date || ''))
   );
 
 const ultimos30Dias = registros => {
@@ -80,7 +73,6 @@ const ultimos30Dias = registros => {
 
   return registros.filter(registro => {
     const fecha = fechaLocal(registro.log_date);
-
     return fecha && fecha >= limite && fecha <= hoy;
   });
 };
@@ -100,7 +92,6 @@ const inicioSemana = fecha => {
   resultado.setDate(
     resultado.getDate() - (dia === 0 ? 6 : dia - 1)
   );
-
   resultado.setHours(0, 0, 0, 0);
 
   return resultado;
@@ -128,7 +119,6 @@ function TarjetaIndicador({
 
       <p className="mt-1 text-2xl font-black text-white">
         {valor}
-
         {unidad && (
           <span className="ml-1 text-xs font-bold text-zinc-500">
             {unidad}
@@ -137,9 +127,7 @@ function TarjetaIndicador({
       </p>
 
       {detalle && (
-        <p className="mt-1 text-[9px] text-zinc-600">
-          {detalle}
-        </p>
+        <p className="mt-1 text-[9px] text-zinc-600">{detalle}</p>
       )}
     </div>
   );
@@ -162,10 +150,7 @@ function GraficoLineal({
       item.valor !== '' &&
       Number.isFinite(Number(item.valor))
     )
-    .map(item => ({
-      ...item,
-      valor: Number(item.valor)
-    }));
+    .map(item => ({ ...item, valor: Number(item.valor) }));
 
   if (!puntosValidos.length) {
     return (
@@ -173,7 +158,6 @@ function GraficoLineal({
         <h3 className="text-xs font-black uppercase text-white">
           {etiqueta}
         </h3>
-
         <p className="py-7 text-center text-xs text-zinc-600">
           Todavía no hay registros para mostrar.
         </p>
@@ -213,7 +197,6 @@ function GraficoLineal({
         <h3 className="text-xs font-black uppercase text-white">
           {etiqueta}
         </h3>
-
         <span className="text-[10px] text-zinc-500">
           {puntosValidos.length} registros
         </span>
@@ -223,10 +206,7 @@ function GraficoLineal({
         <p className="text-2xl font-black" style={{ color }}>
           {formato(ultimo.valor)}
         </p>
-
-        <span className="pb-1 text-xs text-zinc-500">
-          {unidad}
-        </span>
+        <span className="pb-1 text-xs text-zinc-500">{unidad}</span>
       </div>
 
       <svg
@@ -287,7 +267,6 @@ function GraficoSemanal({ sesiones }) {
 
     for (let i = 7; i >= 0; i--) {
       const inicio = new Date(lunesActual);
-
       inicio.setDate(inicio.getDate() - i * 7);
 
       const fin = new Date(inicio);
@@ -295,7 +274,6 @@ function GraficoSemanal({ sesiones }) {
 
       const cantidad = sesiones.filter(sesion => {
         const fecha = fechaLocal(sesion.session_date);
-
         return fecha && fecha >= inicio && fecha < fin;
       }).length;
 
@@ -321,7 +299,6 @@ function GraficoSemanal({ sesiones }) {
         <h3 className="text-xs font-black uppercase text-white">
           Frecuencia de entrenamiento
         </h3>
-
         <p className="mt-1 text-[10px] text-zinc-500">
           Sesiones por semana · últimas 8 semanas.
         </p>
@@ -368,13 +345,10 @@ function Modalidades({ sesiones }) {
 
     sesiones.forEach(sesion => {
       const tipo = sesion.session_type || 'otro';
-
       conteo[tipo] = (conteo[tipo] || 0) + 1;
     });
 
-    return Object.entries(conteo).sort(
-      (a, b) => b[1] - a[1]
-    );
+    return Object.entries(conteo).sort((a, b) => b[1] - a[1]);
   }, [sesiones]);
 
   const nombres = {
@@ -385,16 +359,12 @@ function Modalidades({ sesiones }) {
     sparring: 'Sparring'
   };
 
-  const maximo = Math.max(
-    ...tipos.map(item => item[1]),
-    1
-  );
+  const maximo = Math.max(...tipos.map(item => item[1]), 1);
 
   return (
     <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 space-y-4">
       <div className="flex items-center gap-2">
         <Dumbbell className="h-4 w-4 text-yellow-400" />
-
         <h3 className="text-xs font-black uppercase text-white">
           Entrenamientos por modalidad
         </h3>
@@ -411,7 +381,6 @@ function Modalidades({ sesiones }) {
               <span className="text-xs capitalize text-zinc-300">
                 {nombres[tipo] || tipo}
               </span>
-
               <span className="text-xs font-black text-yellow-400">
                 {cantidad}
               </span>
@@ -420,9 +389,7 @@ function Modalidades({ sesiones }) {
             <div className="h-2 overflow-hidden rounded-full bg-zinc-800">
               <div
                 className="h-full rounded-full bg-yellow-400"
-                style={{
-                  width: `${(cantidad / maximo) * 100}%`
-                }}
+                style={{ width: `${(cantidad / maximo) * 100}%` }}
               />
             </div>
           </div>
@@ -461,11 +428,7 @@ function GraficoComposicion({ registros }) {
         const valores = claves.map(clave => {
           const valor = comida[clave];
 
-          if (
-            valor === '' ||
-            valor === null ||
-            valor === undefined
-          ) {
+          if (valor === '' || valor === null || valor === undefined) {
             return null;
           }
 
@@ -486,34 +449,19 @@ function GraficoComposicion({ registros }) {
     });
 
     return [
-      {
-        nombre: 'Proteínas',
-        valor: promedio(acumulados.proteinas)
-      },
-      {
-        nombre: 'Carbohidratos',
-        valor: promedio(acumulados.carbohidratos)
-      },
-      {
-        nombre: 'Verduras',
-        valor: promedio(acumulados.verduras)
-      },
-      {
-        nombre: 'Grasas',
-        valor: promedio(acumulados.grasas)
-      }
+      { nombre: 'Proteínas', valor: promedio(acumulados.proteinas) },
+      { nombre: 'Carbohidratos', valor: promedio(acumulados.carbohidratos) },
+      { nombre: 'Verduras', valor: promedio(acumulados.verduras) },
+      { nombre: 'Grasas', valor: promedio(acumulados.grasas) }
     ];
   }, [registros]);
 
-  const hayDatos = composicion.some(
-    item => item.valor !== null
-  );
+  const hayDatos = composicion.some(item => item.valor !== null);
 
   return (
     <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 space-y-4">
       <div className="flex items-center gap-2">
         <BarChart3 className="h-4 w-4 text-orange-400" />
-
         <h3 className="text-xs font-black uppercase text-white">
           Composición visual de los platos
         </h3>
@@ -531,23 +479,16 @@ function GraficoComposicion({ registros }) {
         composicion.map(item => (
           <div key={item.nombre} className="space-y-2">
             <div className="flex justify-between text-xs">
-              <span className="text-zinc-300">
-                {item.nombre}
-              </span>
-
+              <span className="text-zinc-300">{item.nombre}</span>
               <span className="font-bold text-orange-300">
-                {item.valor === null
-                  ? '—'
-                  : `${formato(item.valor)}%`}
+                {item.valor === null ? '—' : `${formato(item.valor)}%`}
               </span>
             </div>
 
             <div className="h-2 overflow-hidden rounded-full bg-zinc-800">
               <div
                 className="h-full rounded-full bg-orange-400"
-                style={{
-                  width: `${item.valor || 0}%`
-                }}
+                style={{ width: `${item.valor || 0}%` }}
               />
             </div>
           </div>
@@ -568,7 +509,12 @@ function GraficoComposicion({ registros }) {
 
 function SeccionEntrenamiento({ sesiones }) {
   const datos = useMemo(() => {
-    const ultimos = ultimos30Dias(sesiones);
+    const ultimos = ultimos30Dias(
+      sesiones.map(sesion => ({
+        ...sesion,
+        log_date: sesion.session_date
+      }))
+    );
 
     const minutos = ultimos.reduce(
       (total, sesion) =>
@@ -576,14 +522,11 @@ function SeccionEntrenamiento({ sesiones }) {
       0
     );
 
-    const intensidades = ultimos
-      .map(sesion => sesion.intensity);
-
     return {
       sesiones: ultimos,
       cantidad: ultimos.length,
       minutos,
-      intensidad: promedio(intensidades)
+      intensidad: promedio(ultimos.map(sesion => sesion.intensity))
     };
   }, [sesiones]);
 
@@ -592,7 +535,6 @@ function SeccionEntrenamiento({ sesiones }) {
       <div className="rounded-3xl border border-yellow-400/20 bg-gradient-to-br from-yellow-400/10 to-zinc-950 p-5">
         <div className="flex items-center gap-2 text-yellow-400">
           <Dumbbell className="h-5 w-5" />
-
           <span className="text-[10px] font-black uppercase tracking-widest">
             Datos de entrenamiento
           </span>
@@ -601,7 +543,6 @@ function SeccionEntrenamiento({ sesiones }) {
         <h3 className="mt-2 text-xl font-black uppercase text-white">
           Entrenamiento
         </h3>
-
         <p className="mt-1 text-xs text-zinc-400">
           Frecuencia, tiempo e intensidad de tus sesiones.
         </p>
@@ -614,7 +555,6 @@ function SeccionEntrenamiento({ sesiones }) {
           valor={datos.cantidad}
           detalle="Últimos 30 días"
         />
-
         <TarjetaIndicador
           icono={Clock3}
           titulo="Tiempo entrenado"
@@ -622,7 +562,6 @@ function SeccionEntrenamiento({ sesiones }) {
           unidad="hs"
           detalle={`${datos.minutos} minutos`}
         />
-
         <TarjetaIndicador
           icono={Zap}
           titulo="Intensidad media"
@@ -633,7 +572,6 @@ function SeccionEntrenamiento({ sesiones }) {
       </div>
 
       <GraficoSemanal sesiones={sesiones} />
-
       <Modalidades sesiones={datos.sesiones} />
     </section>
   );
@@ -663,10 +601,7 @@ function SeccionNutricion({ registros }) {
 
     const comidas = ultimos.reduce(
       (total, registro) =>
-        total +
-        (Array.isArray(registro.meals)
-          ? registro.meals.length
-          : 0),
+        total + (Array.isArray(registro.meals) ? registro.meals.length : 0),
       0
     );
 
@@ -678,13 +613,7 @@ function SeccionNutricion({ registros }) {
       ultimosSiete.map(registro => registro.water_liters)
     );
 
-    return {
-      pesos,
-      agua,
-      comidas,
-      ultimoPeso,
-      promedioAgua
-    };
+    return { pesos, agua, comidas, ultimoPeso, promedioAgua };
   }, [registros]);
 
   return (
@@ -692,7 +621,6 @@ function SeccionNutricion({ registros }) {
       <div className="rounded-3xl border border-orange-500/20 bg-gradient-to-br from-orange-500/10 to-zinc-950 p-5">
         <div className="flex items-center gap-2 text-orange-300">
           <Utensils className="h-5 w-5" />
-
           <span className="text-[10px] font-black uppercase tracking-widest">
             Datos de alimentación
           </span>
@@ -701,7 +629,6 @@ function SeccionNutricion({ registros }) {
         <h3 className="mt-2 text-xl font-black uppercase text-white">
           Alimentación
         </h3>
-
         <p className="mt-1 text-xs text-zinc-400">
           Peso, hidratación y registro de comidas.
         </p>
@@ -716,7 +643,6 @@ function SeccionNutricion({ registros }) {
           detalle="Último registro"
           color="text-orange-400"
         />
-
         <TarjetaIndicador
           icono={Droplets}
           titulo="Agua promedio"
@@ -725,7 +651,6 @@ function SeccionNutricion({ registros }) {
           detalle="Últimos 7 registros"
           color="text-sky-400"
         />
-
         <TarjetaIndicador
           icono={Utensils}
           titulo="Comidas"
@@ -741,14 +666,12 @@ function SeccionNutricion({ registros }) {
         unidad="kg"
         color="#F97316"
       />
-
       <GraficoLineal
         datos={datos.agua}
         etiqueta="Hidratación diaria"
         unidad="litros"
         color="#38BDF8"
       />
-
       <GraficoComposicion registros={registros} />
     </section>
   );
@@ -801,18 +724,10 @@ function SeccionRecuperacion({ registros }) {
       energia,
       fatiga,
       molestias,
-      promedioSueno: promedio(
-        ultimosSiete.map(registro => registro.sleep_hours)
-      ),
-      promedioEnergia: promedio(
-        ultimosSiete.map(registro => registro.energy)
-      ),
-      promedioFatiga: promedio(
-        ultimosSiete.map(registro => registro.fatigue)
-      ),
-      promedioMolestias: promedio(
-        ultimosSiete.map(registro => registro.soreness)
-      ),
+      promedioSueno: promedio(ultimosSiete.map(registro => registro.sleep_hours)),
+      promedioEnergia: promedio(ultimosSiete.map(registro => registro.energy)),
+      promedioFatiga: promedio(ultimosSiete.map(registro => registro.fatigue)),
+      promedioMolestias: promedio(ultimosSiete.map(registro => registro.soreness)),
       diasConRecuperacion
     };
   }, [registros]);
@@ -822,7 +737,6 @@ function SeccionRecuperacion({ registros }) {
       <div className="rounded-3xl border border-violet-500/20 bg-gradient-to-br from-violet-500/10 to-zinc-950 p-5">
         <div className="flex items-center gap-2 text-violet-300">
           <ShieldCheck className="h-5 w-5" />
-
           <span className="text-[10px] font-black uppercase tracking-widest">
             Datos de recuperación
           </span>
@@ -831,7 +745,6 @@ function SeccionRecuperacion({ registros }) {
         <h3 className="mt-2 text-xl font-black uppercase text-white">
           Recuperación
         </h3>
-
         <p className="mt-1 text-xs text-zinc-400">
           Descanso, energía, fatiga y molestias musculares.
         </p>
@@ -846,7 +759,6 @@ function SeccionRecuperacion({ registros }) {
           detalle="Últimos 7 registros"
           color="text-violet-400"
         />
-
         <TarjetaIndicador
           icono={Battery}
           titulo="Energía media"
@@ -855,7 +767,6 @@ function SeccionRecuperacion({ registros }) {
           detalle="Últimos 7 registros"
           color="text-yellow-400"
         />
-
         <TarjetaIndicador
           icono={Activity}
           titulo="Fatiga media"
@@ -864,7 +775,6 @@ function SeccionRecuperacion({ registros }) {
           detalle="Últimos 7 registros"
           color="text-orange-400"
         />
-
         <TarjetaIndicador
           icono={HeartPulse}
           titulo="Molestias medias"
@@ -873,7 +783,6 @@ function SeccionRecuperacion({ registros }) {
           detalle="Últimos 7 registros"
           color="text-red-400"
         />
-
         <TarjetaIndicador
           icono={CalendarDays}
           titulo="Días registrados"
@@ -889,21 +798,18 @@ function SeccionRecuperacion({ registros }) {
         unidad="horas"
         color="#A78BFA"
       />
-
       <GraficoLineal
         datos={datos.energia}
         etiqueta="Energía diaria"
         unidad="/ 10"
         color="#EABF42"
       />
-
       <GraficoLineal
         datos={datos.fatiga}
         etiqueta="Fatiga diaria"
         unidad="/ 10"
         color="#F97316"
       />
-
       <GraficoLineal
         datos={datos.molestias}
         etiqueta="Molestias musculares"
@@ -936,7 +842,6 @@ export default function MiProgreso({
       <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5">
         <div className="mb-2 flex items-center gap-2 text-yellow-400">
           <TrendingUp className="h-5 w-5" />
-
           <span className="text-[10px] font-black uppercase tracking-widest">
             Evolución del atleta
           </span>
@@ -945,7 +850,6 @@ export default function MiProgreso({
         <h2 className="text-xl font-black uppercase text-white">
           Mi Progreso
         </h2>
-
         <p className="mt-1 text-xs text-zinc-500">
           Cada área tiene sus propios indicadores y registros.
           Los datos se muestran por separado.
