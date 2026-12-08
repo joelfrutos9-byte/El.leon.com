@@ -272,7 +272,10 @@ export default function MiEspacio({ session }) {
 
       porFecha.set(fecha, {
         ...existente,
-        energy: registro.energy
+        ...(registro.energy !== null &&
+        registro.energy !== undefined
+          ? { energy: registro.energy }
+          : {})
       });
     });
 
@@ -327,8 +330,6 @@ export default function MiEspacio({ session }) {
 
       {seccion === 'inicio' ? (
         <>
-          {/* PRESENTACIÓN */}
-
           <section className="relative overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 p-6 sm:p-8">
             <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-yellow-400/5 blur-3xl" />
 
@@ -362,8 +363,6 @@ export default function MiEspacio({ session }) {
             </div>
           </section>
 
-          {/* APARTADOS */}
-
           <section className="space-y-3">
             <div className="px-1">
               <h2 className="text-sm font-black uppercase tracking-wider text-white">
@@ -386,8 +385,6 @@ export default function MiEspacio({ session }) {
             </div>
           </section>
 
-          {/* ESTADO DE CARGA */}
-
           {cargando && (
             <div className="flex items-center justify-center gap-2 rounded-2xl border border-zinc-800 bg-zinc-950 p-5 text-xs text-zinc-400">
               <Loader2 className="h-4 w-4 animate-spin text-yellow-400" />
@@ -407,8 +404,6 @@ export default function MiEspacio({ session }) {
         </>
       ) : (
         <>
-          {/* ENCABEZADO DEL APARTADO */}
-
           <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5">
             <p className="text-[10px] font-black uppercase tracking-widest text-yellow-400">
               EL LEÓN · MI ESPACIO
