@@ -11,7 +11,9 @@ import {
   HeartPulse,
   Zap,
   Utensils,
-  BarChart3
+  BarChart3,
+  Battery,
+  ShieldCheck
 } from 'lucide-react';
 
 const fechaLocal = valor => {
@@ -22,17 +24,25 @@ const fechaLocal = valor => {
 
 const promedio = valores => {
   const validos = valores
+    .filter(v => v !== null && v !== undefined && v !== '')
     .map(Number)
     .filter(Number.isFinite);
 
   if (!validos.length) return null;
+
   return validos.reduce((a, b) => a + b, 0) / validos.length;
 };
 
 const formato = (valor, decimales = 1) => {
-  if (valor === null || valor === undefined || !Number.isFinite(Number(valor))) {
+  if (
+    valor === null ||
+    valor === undefined ||
+    valor === '' ||
+    !Number.isFinite(Number(valor))
+  ) {
     return '—';
   }
+
   return Number(valor).toFixed(decimales);
 };
 
@@ -52,6 +62,7 @@ const inicioSemana = fecha => {
 
   resultado.setDate(resultado.getDate() - (dia === 0 ? 6 : dia - 1));
   resultado.setHours(0, 0, 0, 0);
+
   return resultado;
 };
 
@@ -60,11 +71,12 @@ function TarjetaIndicador({
   titulo,
   valor,
   unidad = '',
-  detalle = ''
+  detalle = '',
+  color = 'text-yellow-400'
 }) {
   return (
     <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
-      <Icono className="mb-3 h-5 w-5 text-yellow-400" />
+      <Icono className={`mb-3 h-5 w-5 ${color}`} />
 
       <p className="text-[9px] font-bold uppercase tracking-wider text-zinc-500">
         {titulo}
@@ -95,7 +107,12 @@ function GraficoLineal({
   color = '#EABF42'
 }) {
   const puntosValidos = datos
-    .filter(item => Number.isFinite(Number(item.valor)))
+    .filter(item =>
+      item.valor !== null &&
+      item.valor !== undefined &&
+      item.valor !== '' &&
+      Number.isFinite(Number(item.valor))
+    )
     .map(item => ({
       ...item,
       valor: Number(item.valor)
@@ -231,18 +248,17 @@ function GraficoSemanal({ sesiones }) {
         etiqueta: fechaCorta(
           `${inicio.getFullYear()}-${String(inicio.getMonth() + 1).padStart(2, '0')}-${String(inicio.getDate()).padStart(2, '0')}`
         ),
-        cantidad: deLaSemana.length,
-        minutos: deLaSemana.reduce(
-          (total, sesion) => total + (Number(sesion.duration_minutes) || 0),
-          0
-        )
+        cantidad: deLaSemana.length
       });
     }
 
     return resultado;
   }, [sesiones]);
 
-  const maximo = Math.max(...semanas.map(semana => semana.cantidad), 1);
+  const maximo = Math.max(
+    ...semanas.map(semana => semana.cantidad),
+    1
+  );
 
   return (
     <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 space-y-4">
@@ -250,6 +266,7 @@ function GraficoSemanal({ sesiones }) {
         <h3 className="text-xs font-black uppercase text-white">
           Frecuencia de entrenamiento
         </h3>
+
         <p className="mt-1 text-[10px] text-zinc-500">
           Sesiones registradas por semana · últimas 8 semanas.
         </p>
@@ -312,6 +329,7 @@ function Modalidades({ sesiones }) {
     <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 space-y-4">
       <div className="flex items-center gap-2">
         <Dumbbell className="h-4 w-4 text-yellow-400" />
+
         <h3 className="text-xs font-black uppercase text-white">
           Entrenamientos por modalidad
         </h3>
@@ -328,6 +346,7 @@ function Modalidades({ sesiones }) {
               <span className="text-xs capitalize text-zinc-300">
                 {nombres[tipo] || tipo}
               </span>
+
               <span className="text-xs font-black text-yellow-400">
                 {cantidad}
               </span>
@@ -346,6 +365,11 @@ function Modalidades({ sesiones }) {
   );
 }
 
+/* --------------------------------
+   ALIMENTACIÓN
+   Fuente: nutrition_daily_logs
+--------------------------------- */
+
 function GraficoComposicion({ registros }) {
   const composicion = useMemo(() => {
     const acumulados = {
@@ -356,7 +380,9 @@ function GraficoComposicion({ registros }) {
     };
 
     registros.forEach(registro => {
-      const comidas = Array.isArray(registro.meals) ? registro.meals : [];
+      const comidas = Array.isArray(registro.meals)
+        ? registro.meals
+        : [];
 
       comidas.forEach(comida => {
         const valores = [
@@ -366,9 +392,11 @@ function GraficoComposicion({ registros }) {
           comida.grasas
         ].map(Number);
 
-        if (valores.every(Number.isFinite) &&
-            valores.every(valor => valor >= 0) &&
-            valores.reduce((a, b) => a + b, 0) === 100) {
+        if (
+          valores.every(Number.isFinite) &&
+          valores.every(valor => valor >= 0) &&
+          valores.reduce((a, b) => a + b, 0) === 100
+        ) {
           acumulados.proteinas.push(valores[0]);
           acumulados.carbohidratos.push(valores[1]);
           acumulados.verduras.push(valores[2]);
@@ -378,10 +406,22 @@ function GraficoComposicion({ registros }) {
     });
 
     return [
-      { nombre: 'Proteínas', valor: promedio(acumulados.proteinas) },
-      { nombre: 'Carbohidratos', valor: promedio(acumulados.carbohidratos) },
-      { nombre: 'Verduras', valor: promedio(acumulados.verduras) },
-      { nombre: 'Grasas', valor: promedio(acumulados.grasas) }
+      {
+        nombre: 'Proteínas',
+        valor: promedio(acumulados.proteinas)
+      },
+      {
+        nombre: 'Carbohidratos',
+        valor: promedio(acumulados.carbohidratos)
+      },
+      {
+        nombre: 'Verduras',
+        valor: promedio(acumulados.verduras)
+      },
+      {
+        nombre: 'Grasas',
+        valor: promedio(acumulados.grasas)
+      }
     ];
   }, [registros]);
 
@@ -391,6 +431,7 @@ function GraficoComposicion({ registros }) {
     <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 space-y-4">
       <div className="flex items-center gap-2">
         <BarChart3 className="h-4 w-4 text-orange-400" />
+
         <h3 className="text-xs font-black uppercase text-white">
           Composición visual de los platos
         </h3>
@@ -409,15 +450,20 @@ function GraficoComposicion({ registros }) {
           <div key={item.nombre} className="space-y-2">
             <div className="flex justify-between text-xs">
               <span className="text-zinc-300">{item.nombre}</span>
+
               <span className="font-bold text-orange-300">
-                {item.valor === null ? '—' : `${formato(item.valor)}%`}
+                {item.valor === null
+                  ? '—'
+                  : `${formato(item.valor)}%`}
               </span>
             </div>
 
             <div className="h-2 overflow-hidden rounded-full bg-zinc-800">
               <div
                 className="h-full rounded-full bg-orange-400"
-                style={{ width: `${item.valor || 0}%` }}
+                style={{
+                  width: `${item.valor || 0}%`
+                }}
               />
             </div>
           </div>
@@ -459,7 +505,10 @@ function SeccionNutricion({ registros }) {
 
     const comidas = ordenados.reduce(
       (total, registro) =>
-        total + (Array.isArray(registro.meals) ? registro.meals.length : 0),
+        total +
+        (Array.isArray(registro.meals)
+          ? registro.meals.length
+          : 0),
       0
     );
 
@@ -473,8 +522,12 @@ function SeccionNutricion({ registros }) {
       comidas,
       ultimoPeso,
       ultimaAgua,
-      promedioAgua: promedio(ultimosSiete.map(r => r.water_liters)),
-      promedioEnergia: promedio(ultimosSiete.map(r => r.energy)),
+      promedioAgua: promedio(
+        ultimosSiete.map(r => r.water_liters)
+      ),
+      promedioEnergia: promedio(
+        ultimosSiete.map(r => r.energy)
+      ),
       diasRegistrados: ordenados.length
     };
   }, [registros]);
@@ -484,17 +537,18 @@ function SeccionNutricion({ registros }) {
       <div className="rounded-3xl border border-orange-500/20 bg-gradient-to-br from-orange-500/10 to-zinc-950 p-5">
         <div className="flex items-center gap-2 text-orange-300">
           <Utensils className="h-5 w-5" />
+
           <span className="text-[10px] font-black uppercase tracking-widest">
-            Registro personal
+            Datos de Alimentación
           </span>
         </div>
 
         <h3 className="mt-2 text-xl font-black uppercase text-white">
-          Nutrición
+          Alimentación
         </h3>
 
         <p className="mt-1 text-xs text-zinc-400">
-          Evolución de tus comidas, hidratación, peso y energía.
+          Evolución del peso, hidratación, energía y registro de comidas.
         </p>
       </div>
 
@@ -504,7 +558,8 @@ function SeccionNutricion({ registros }) {
           titulo="Último peso"
           valor={formato(datos.ultimoPeso)}
           unidad={datos.ultimoPeso !== null ? 'kg' : ''}
-          detalle="Desde tu registro nutricional"
+          detalle="Registro de Alimentación"
+          color="text-orange-400"
         />
 
         <TarjetaIndicador
@@ -513,13 +568,15 @@ function SeccionNutricion({ registros }) {
           valor={formato(datos.ultimaAgua)}
           unidad={datos.ultimaAgua !== null ? 'L' : ''}
           detalle="Último día registrado"
+          color="text-sky-400"
         />
 
         <TarjetaIndicador
           icono={Utensils}
           titulo="Comidas"
           valor={datos.comidas}
-          detalle="Comidas registradas"
+          detalle="Total de comidas cargadas"
+          color="text-orange-400"
         />
 
         <TarjetaIndicador
@@ -528,6 +585,7 @@ function SeccionNutricion({ registros }) {
           valor={formato(datos.promedioAgua)}
           unidad={datos.promedioAgua !== null ? 'L' : ''}
           detalle="Últimos 7 registros"
+          color="text-sky-400"
         />
 
         <TarjetaIndicador
@@ -536,19 +594,21 @@ function SeccionNutricion({ registros }) {
           valor={formato(datos.promedioEnergia)}
           unidad={datos.promedioEnergia !== null ? '/ 10' : ''}
           detalle="Últimos 7 registros"
+          color="text-orange-400"
         />
 
         <TarjetaIndicador
           icono={Activity}
           titulo="Días registrados"
           valor={datos.diasRegistrados}
-          detalle="Historial de nutrición"
+          detalle="Historial nutricional"
+          color="text-orange-400"
         />
       </div>
 
       <GraficoLineal
         datos={datos.pesos}
-        etiqueta="Evolución del peso · Nutrición"
+        etiqueta="Evolución del peso"
         unidad="kg"
         color="#F97316"
       />
@@ -565,7 +625,10 @@ function SeccionNutricion({ registros }) {
           <h3 className="text-xs font-black uppercase text-white">
             Referencia de hidratación
           </h3>
-          <span className="text-sm font-black text-sky-300">3 L</span>
+
+          <span className="text-sm font-black text-sky-300">
+            3 L
+          </span>
         </div>
 
         <p className="mt-1 text-[10px] text-zinc-500">
@@ -576,7 +639,10 @@ function SeccionNutricion({ registros }) {
           <div
             className="h-full rounded-full bg-sky-400"
             style={{
-              width: `${Math.min(((datos.ultimaAgua || 0) / 3) * 100, 100)}%`
+              width: `${Math.min(
+                ((datos.ultimaAgua || 0) / 3) * 100,
+                100
+              )}%`
             }}
           />
         </div>
@@ -593,14 +659,159 @@ function SeccionNutricion({ registros }) {
 
       <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
         <p className="text-[10px] leading-relaxed text-zinc-500">
-          Los porcentajes de composición son estimaciones visuales ingresadas por vos.
-          No representan un cálculo de macronutrientes. Los gráficos muestran tendencias
-          de tus registros y no indican por sí solos objetivos nutricionales.
+          Los porcentajes de composición son estimaciones visuales ingresadas
+          por vos. No representan un cálculo de macronutrientes. Los gráficos
+          muestran tendencias de tus registros y no indican por sí solos
+          objetivos nutricionales.
         </p>
       </div>
     </section>
   );
 }
+
+/* --------------------------------
+   RECUPERACIÓN
+   Fuente: athlete_daily_logs
+--------------------------------- */
+
+function SeccionRecuperacion({ registros }) {
+  const datos = useMemo(() => {
+    const ordenados = [...registros].sort((a, b) =>
+      a.log_date.localeCompare(b.log_date)
+    );
+
+    const ultimos = ordenados.slice(-30);
+    const ultimosSiete = ordenados.slice(-7);
+
+    const sueno = ultimos
+      .filter(r => r.sleep_hours !== null && r.sleep_hours !== '')
+      .map(r => ({
+        fecha: fechaCorta(r.log_date),
+        valor: Number(r.sleep_hours)
+      }));
+
+    const fatiga = ultimos
+      .filter(r => r.fatigue !== null && r.fatigue !== '')
+      .map(r => ({
+        fecha: fechaCorta(r.log_date),
+        valor: Number(r.fatigue)
+      }));
+
+    const molestias = ultimos
+      .filter(r => r.soreness !== null && r.soreness !== '')
+      .map(r => ({
+        fecha: fechaCorta(r.log_date),
+        valor: Number(r.soreness)
+      }));
+
+    return {
+      sueno,
+      fatiga,
+      molestias,
+      promedioSueno: promedio(
+        ultimosSiete.map(r => r.sleep_hours)
+      ),
+      promedioFatiga: promedio(
+        ultimosSiete.map(r => r.fatigue)
+      ),
+      promedioMolestias: promedio(
+        ultimosSiete.map(r => r.soreness)
+      ),
+      diasRegistrados: ordenados.length
+    };
+  }, [registros]);
+
+  return (
+    <section className="space-y-4">
+      <div className="rounded-3xl border border-violet-500/20 bg-gradient-to-br from-violet-500/10 to-zinc-950 p-5">
+        <div className="flex items-center gap-2 text-violet-300">
+          <ShieldCheck className="h-5 w-5" />
+
+          <span className="text-[10px] font-black uppercase tracking-widest">
+            Datos de Recuperación
+          </span>
+        </div>
+
+        <h3 className="mt-2 text-xl font-black uppercase text-white">
+          Recuperación
+        </h3>
+
+        <p className="mt-1 text-xs text-zinc-400">
+          Seguimiento del descanso, fatiga y molestias musculares.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <TarjetaIndicador
+          icono={Moon}
+          titulo="Sueño promedio"
+          valor={formato(datos.promedioSueno)}
+          unidad={datos.promedioSueno !== null ? 'hs' : ''}
+          detalle="Últimos 7 registros"
+          color="text-violet-400"
+        />
+
+        <TarjetaIndicador
+          icono={Battery}
+          titulo="Fatiga media"
+          valor={formato(datos.promedioFatiga)}
+          unidad={datos.promedioFatiga !== null ? '/ 10' : ''}
+          detalle="Últimos 7 registros"
+          color="text-orange-400"
+        />
+
+        <TarjetaIndicador
+          icono={HeartPulse}
+          titulo="Molestias medias"
+          valor={formato(datos.promedioMolestias)}
+          unidad={datos.promedioMolestias !== null ? '/ 10' : ''}
+          detalle="Últimos 7 registros"
+          color="text-red-400"
+        />
+
+        <TarjetaIndicador
+          icono={Activity}
+          titulo="Días registrados"
+          valor={datos.diasRegistrados}
+          detalle="Historial de recuperación"
+          color="text-violet-400"
+        />
+      </div>
+
+      <GraficoLineal
+        datos={datos.sueno}
+        etiqueta="Horas de sueño"
+        unidad="horas"
+        color="#A78BFA"
+      />
+
+      <GraficoLineal
+        datos={datos.fatiga}
+        etiqueta="Fatiga diaria"
+        unidad="/ 10"
+        color="#F97316"
+      />
+
+      <GraficoLineal
+        datos={datos.molestias}
+        etiqueta="Molestias musculares"
+        unidad="/ 10"
+        color="#F87171"
+      />
+
+      <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
+        <p className="text-[10px] leading-relaxed text-zinc-500">
+          Estos indicadores muestran tendencias de tus registros de
+          recuperación. No son diagnósticos ni evaluaciones médicas.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/* --------------------------------
+   MI PROGRESO
+--------------------------------- */
 
 export default function MiProgreso({
   registros = [],
@@ -609,41 +820,7 @@ export default function MiProgreso({
   mostrarNutricion = false,
   compacto = false
 }) {
-  const datos = useMemo(() => {
-    const ordenados = [...registros].sort((a, b) =>
-      a.log_date.localeCompare(b.log_date)
-    );
-
-    const ultimosRegistros = ordenados.slice(-12);
-
-    const pesos = ultimosRegistros
-      .filter(r => r.body_weight_kg !== null && r.body_weight_kg !== '')
-      .map(r => ({
-        fecha: fechaCorta(r.log_date),
-        valor: Number(r.body_weight_kg)
-      }));
-
-    const sueno = ultimosRegistros
-      .filter(r => r.sleep_hours !== null && r.sleep_hours !== '')
-      .map(r => ({
-        fecha: fechaCorta(r.log_date),
-        valor: Number(r.sleep_hours)
-      }));
-
-    const energia = ultimosRegistros
-      .filter(r => r.energy !== null && r.energy !== '')
-      .map(r => ({
-        fecha: fechaCorta(r.log_date),
-        valor: Number(r.energy)
-      }));
-
-    const fatiga = ultimosRegistros
-      .filter(r => r.fatigue !== null && r.fatigue !== '')
-      .map(r => ({
-        fecha: fechaCorta(r.log_date),
-        valor: Number(r.fatigue)
-      }));
-
+  const datosEntrenamiento = useMemo(() => {
     const hoy = new Date();
     const hace30Dias = new Date(hoy);
     hace30Dias.setDate(hoy.getDate() - 30);
@@ -654,230 +831,129 @@ export default function MiProgreso({
     });
 
     const minutosTotales = sesiones30.reduce(
-      (total, sesion) => total + (Number(sesion.duration_minutes) || 0),
+      (total, sesion) =>
+        total + (Number(sesion.duration_minutes) || 0),
       0
     );
 
     const intensidades = sesiones30
-      .map(s => Number(s.intensity))
-      .filter(Number.isFinite);
-
-    const pesosNumericos = pesos.map(item => item.valor);
-    const diferenciaPeso = pesosNumericos.length >= 2
-      ? pesosNumericos[pesosNumericos.length - 1] - pesosNumericos[0]
-      : null;
-
-    const ultimosSiete = ordenados.slice(-7);
+      .map(s => s.intensity)
+      .filter(v => v !== null && v !== undefined && v !== '');
 
     return {
-      pesos,
-      sueno,
-      energia,
-      fatiga,
       sesiones30,
       minutosTotales,
-      promedioIntensidad: promedio(intensidades),
-      pesoActual: pesosNumericos.length
-        ? pesosNumericos[pesosNumericos.length - 1]
-        : null,
-      diferenciaPeso,
-      promedioSueno: promedio(ultimosSiete.map(r => r.sleep_hours)),
-      promedioAgua: promedio(ultimosSiete.map(r => r.water_liters)),
-      promedioEnergia: promedio(ultimosSiete.map(r => r.energy)),
-      promedioFatiga: promedio(ultimosSiete.map(r => r.fatigue))
+      promedioIntensidad: promedio(intensidades)
     };
-  }, [registros, sesiones]);
+  }, [sesiones]);
 
-  const contenidoCompleto = (
-    <div className="space-y-4">
-      <section className="space-y-3">
-        <div>
-          <h3 className="text-sm font-black uppercase text-white">
-            Rendimiento y entrenamiento
-          </h3>
-          <p className="mt-1 text-[10px] text-zinc-500">
-            Actividad registrada durante los últimos 30 días.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <TarjetaIndicador
-            icono={Activity}
-            titulo="Sesiones"
-            valor={datos.sesiones30.length}
-            detalle="Últimos 30 días"
-          />
-
-          <TarjetaIndicador
-            icono={Clock3}
-            titulo="Tiempo entrenado"
-            valor={Math.round(datos.minutosTotales / 60)}
-            unidad="hs"
-            detalle={`${datos.minutosTotales} minutos`}
-          />
-
-          <TarjetaIndicador
-            icono={Zap}
-            titulo="Intensidad media"
-            valor={formato(datos.promedioIntensidad)}
-            unidad="/ 10"
-            detalle="Sesiones del último mes"
-          />
-        </div>
-
-        <GraficoSemanal sesiones={sesiones} />
-        <Modalidades sesiones={sesiones} />
-      </section>
-
-      <section className="space-y-3">
-        <div>
-          <h3 className="text-sm font-black uppercase text-white">
-            Evolución física y recuperación
-          </h3>
-          <p className="mt-1 text-[10px] text-zinc-500">
-            Datos de tus registros diarios habituales.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <TarjetaIndicador
-            icono={Scale}
-            titulo="Peso actual"
-            valor={formato(datos.pesoActual)}
-            unidad={datos.pesoActual !== null ? 'kg' : ''}
-            detalle={
-              datos.diferenciaPeso === null
-                ? 'Necesitás más registros'
-                : `${datos.diferenciaPeso > 0 ? '+' : ''}${formato(datos.diferenciaPeso)} kg en los registros visibles`
-            }
-          />
-
-          <TarjetaIndicador
-            icono={Moon}
-            titulo="Sueño promedio"
-            valor={formato(datos.promedioSueno)}
-            unidad={datos.promedioSueno !== null ? 'hs' : ''}
-            detalle="Últimos 7 registros"
-          />
-
-          <TarjetaIndicador
-            icono={Droplets}
-            titulo="Agua promedio"
-            valor={formato(datos.promedioAgua)}
-            unidad={datos.promedioAgua !== null ? 'L' : ''}
-            detalle="Últimos 7 registros"
-          />
-
-          <TarjetaIndicador
-            icono={HeartPulse}
-            titulo="Energía media"
-            valor={formato(datos.promedioEnergia)}
-            detalle="Escala de tus registros"
-          />
-        </div>
-
-        <GraficoLineal
-          datos={datos.pesos}
-          etiqueta="Evolución del peso"
-          unidad="kg"
-        />
-
-        <GraficoLineal
-          datos={datos.sueno}
-          etiqueta="Horas de sueño"
-          unidad="horas"
-        />
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <GraficoLineal
-            datos={datos.energia}
-            etiqueta="Energía"
-            unidad="/ 10"
-            color="#EABF42"
-          />
-
-          <GraficoLineal
-            datos={datos.fatiga}
-            etiqueta="Fatiga"
-            unidad="/ 10"
-            color="#F97316"
-          />
-        </div>
-      </section>
-
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
-        <p className="text-[10px] leading-relaxed text-zinc-500">
-          Estos indicadores muestran tendencias de tus registros. No son
-          diagnósticos ni evaluaciones médicas.
-        </p>
-      </div>
-    </div>
+  const registrosNutricionOrdenados = useMemo(
+    () => [...registrosNutricion].sort((a, b) =>
+      a.log_date.localeCompare(b.log_date)
+    ),
+    [registrosNutricion]
   );
 
-  if (compacto) {
-    return (
-      <div className="space-y-4">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <TarjetaIndicador
-            icono={Scale}
-            titulo="Último peso"
-            valor={formato(datos.pesoActual)}
-            unidad={datos.pesoActual !== null ? 'kg' : ''}
-          />
-
-          <TarjetaIndicador
-            icono={Activity}
-            titulo="Sesiones"
-            valor={datos.sesiones30.length}
-            detalle="Últimos 30 días"
-          />
-
-          <TarjetaIndicador
-            icono={Moon}
-            titulo="Sueño promedio"
-            valor={formato(datos.promedioSueno)}
-            unidad={datos.promedioSueno !== null ? 'hs' : ''}
-          />
-        </div>
-
-        <GraficoSemanal sesiones={sesiones} />
-
-        <GraficoLineal
-          datos={datos.pesos}
-          etiqueta="Evolución del peso"
-          unidad="kg"
-        />
-
-        {mostrarNutricion && (
-          <SeccionNutricion registros={registrosNutricion} />
-        )}
-      </div>
+  const ultimoPesoNutricion = useMemo(() => {
+    const conPeso = registrosNutricionOrdenados.filter(
+      r => r.body_weight_kg !== null &&
+           r.body_weight_kg !== ''
     );
-  }
 
-  return (
-    <div className="space-y-5">
-      <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5">
-        <div className="mb-2 flex items-center gap-2 text-yellow-400">
-          <TrendingUp className="h-5 w-5" />
+    return conPeso.length
+      ? Number(conPeso[conPeso.length - 1].body_weight_kg)
+      : null;
+  }, [registrosNutricionOrdenados]);
+
+  const contenidoEntrenamiento = (
+    <section className="space-y-3">
+      <div className="rounded-3xl border border-yellow-400/20 bg-gradient-to-br from-yellow-400/10 to-zinc-950 p-5">
+        <div className="flex items-center gap-2 text-yellow-400">
+          <Dumbbell className="h-5 w-5" />
+
           <span className="text-[10px] font-black uppercase tracking-widest">
-            Evolución del atleta
+            Datos de Entrenamiento
           </span>
         </div>
 
-        <h2 className="text-xl font-black uppercase text-white">
-          Mi Progreso
-        </h2>
+        <h3 className="mt-2 text-xl font-black uppercase text-white">
+          Entrenamiento
+        </h3>
 
-        <p className="mt-1 text-xs text-zinc-500">
-          Tu entrenamiento, tu evolución física y tu recuperación.
+        <p className="mt-1 text-xs text-zinc-400">
+          Frecuencia, volumen y modalidades de trabajo.
         </p>
-      </section>
+      </div>
 
-      {contenidoCompleto}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <TarjetaIndicador
+          icono={Activity}
+          titulo="Sesiones"
+          valor={datosEntrenamiento.sesiones30.length}
+          detalle="Últimos 30 días"
+        />
+
+        <TarjetaIndicador
+          icono={Clock3}
+          titulo="Tiempo entrenado"
+          valor={Math.round(datosEntrenamiento.minutosTotales / 60)}
+          unidad="hs"
+          detalle={`${datosEntrenamiento.minutosTotales} minutos`}
+        />
+
+        <TarjetaIndicador
+          icono={Zap}
+          titulo="Intensidad media"
+          valor={formato(datosEntrenamiento.promedioIntensidad)}
+          unidad={datosEntrenamiento.promedioIntensidad !== null ? '/ 10' : ''}
+          detalle="Últimos 30 días"
+        />
+      </div>
+
+      <GraficoSemanal sesiones={sesiones} />
+      <Modalidades sesiones={sesiones} />
+    </section>
+  );
+
+  return (
+    <div className="space-y-5">
+      {!compacto && (
+        <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5">
+          <div className="mb-2 flex items-center gap-2 text-yellow-400">
+            <TrendingUp className="h-5 w-5" />
+
+            <span className="text-[10px] font-black uppercase tracking-widest">
+              Evolución del atleta
+            </span>
+          </div>
+
+          <h2 className="text-xl font-black uppercase text-white">
+            Mi Progreso
+          </h2>
+
+          <p className="mt-1 text-xs text-zinc-500">
+            Cada área muestra sus propios registros y evolución.
+          </p>
+        </section>
+      )}
+
+      {contenidoEntrenamiento}
 
       {mostrarNutricion && (
-        <SeccionNutricion registros={registrosNutricion} />
+        <SeccionNutricion registros={registrosNutricionOrdenados} />
+      )}
+
+      <SeccionRecuperacion registros={registros} />
+
+      {mostrarNutricion && (
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
+          <p className="text-[10px] leading-relaxed text-zinc-500">
+            El peso mostrado en Alimentación proviene exclusivamente de tus
+            registros nutricionales. Los datos de sueño, fatiga y molestias
+            provienen exclusivamente de Recuperación. Las sesiones provienen
+            de Entrenamiento.
+          </p>
+        </div>
       )}
     </div>
   );
