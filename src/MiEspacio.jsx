@@ -8,14 +8,10 @@ import {
   Flag,
   HeartPulse,
   Loader2,
-  Moon,
   Scale,
   ShieldCheck,
-  TrendingUp,
   Utensils,
-  Droplets,
-  CalendarDays,
-  Home
+  Droplets
 } from 'lucide-react';
 
 import { supabase } from './supabaseClient';
@@ -54,14 +50,6 @@ const SECCIONES = [
     icono: HeartPulse
   }
 ];
-
-const fechaHoy = () => {
-  const ahora = new Date();
-  const local = new Date(
-    ahora.getTime() - ahora.getTimezoneOffset() * 60000
-  );
-  return local.toISOString().slice(0, 10);
-};
 
 function AccesoSeccion({ seccion, onClick }) {
   const Icono = seccion.icono;
@@ -118,6 +106,7 @@ export default function MiEspacio({ session }) {
 
   const [campamento, setCampamento] = useState(null);
   const [registros, setRegistros] = useState([]);
+  const [registrosNutricion, setRegistrosNutricion] = useState([]);
   const [sesiones, setSesiones] = useState([]);
 
   const [cargando, setCargando] = useState(true);
@@ -153,6 +142,9 @@ export default function MiEspacio({ session }) {
       setUsuario(user);
       setCampamento(user.user_metadata?.mi_campamento || null);
 
+      const cuentaPropietario =
+        user.email?.toLowerCase() === ADMIN_EMAIL;
+
       const [logsResult, sessionsResult] = await Promise.all([
         supabase
           .from('athlete_daily_logs')
@@ -174,6 +166,25 @@ export default function MiEspacio({ session }) {
 
       setRegistros(logsResult.data || []);
       setSesiones(sessionsResult.data || []);
+
+      if (cuentaPropietario) {
+        const { data: nutricionData, error: nutricionError } =
+          await supabase
+            .from('nutrition_daily_logs')
+            .select('log_date, meals, water_liters, body_weight_kg, energy, notes')
+            .eq('user_id', user.id)
+            .order('log_date', { ascending: true })
+            .limit(365);
+
+        if (nutricionError) {
+          console.error('Error cargando registros de nutrición:', nutricionError);
+          setRegistrosNutricion([]);
+        } else {
+          setRegistrosNutricion(nutricionData || []);
+        }
+      } else {
+        setRegistrosNutricion([]);
+      }
     } catch (err) {
       setError(err.message || 'No se pudo cargar el resumen.');
     } finally {
@@ -247,8 +258,6 @@ export default function MiEspacio({ session }) {
 
       {seccion === 'inicio' ? (
         <>
-          {/* CABECERA */}
-
           <section className="relative overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 p-6 sm:p-8">
             <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-yellow-400/5 blur-3xl" />
 
@@ -281,8 +290,6 @@ export default function MiEspacio({ session }) {
               </p>
             </div>
           </section>
-
-          {/* CAMPAMENTO ACTUAL */}
 
           <button
             type="button"
@@ -326,8 +333,6 @@ export default function MiEspacio({ session }) {
             </div>
           </button>
 
-          {/* ACCESOS */}
-
           <section className="space-y-3">
             <div className="px-1">
               <h2 className="text-sm font-black uppercase tracking-wider text-white">
@@ -349,8 +354,6 @@ export default function MiEspacio({ session }) {
               ))}
             </div>
           </section>
-
-          {/* RESUMEN Y GRÁFICOS */}
 
           <section className="space-y-3">
             <div className="flex items-center justify-between px-1">
@@ -410,6 +413,8 @@ export default function MiEspacio({ session }) {
                 <MiProgreso
                   registros={registros}
                   sesiones={sesiones}
+                  registrosNutricion={registrosNutricion}
+                  mostrarNutricion={esJoel}
                   compacto
                 />
               </>
@@ -478,6 +483,8 @@ export default function MiEspacio({ session }) {
             <MiProgreso
               registros={registros}
               sesiones={sesiones}
+              registrosNutricion={registrosNutricion}
+              mostrarNutricion={esJoel}
             />
           )}
         </>
