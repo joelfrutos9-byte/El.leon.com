@@ -1,4 +1,3 @@
-
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CalendarDays,
@@ -18,7 +17,10 @@ const texto = value => {
 };
 
 const numero = value => {
-  const match = String(value ?? '').replace(',', '.').match(/\d+(?:\.\d+)?/);
+  const match = String(value ?? '')
+    .replace(',', '.')
+    .match(/\d+(?:\.\d+)?/);
+
   return match ? Number(match[0]) : null;
 };
 
@@ -111,6 +113,7 @@ const prepararPesas = day => ({
 
 const prepararResistencia = day => {
   const prescripcion = texto(day.prescription).trim();
+
   const bloques = prescripcion
     .split(/\n+/)
     .map(line => line.trim())
@@ -118,14 +121,17 @@ const prepararResistencia = day => {
 
   return {
     protocolo: prescripcion,
-    rounds: (bloques.length ? bloques : [prescripcion || 'Trabajo de resistencia'])
-      .map((bloque, index) => ({
-        round_number: index + 1,
-        duration_seconds: '180',
-        focus: `Bloque ${index + 1}`,
-        intensity: '7',
-        notes: bloque
-      }))
+    rounds: (
+      bloques.length
+        ? bloques
+        : [prescripcion || 'Trabajo de resistencia']
+    ).map((bloque, index) => ({
+      round_number: index + 1,
+      duration_seconds: '180',
+      focus: `Bloque ${index + 1}`,
+      intensity: '7',
+      notes: bloque
+    }))
   };
 };
 
@@ -134,6 +140,7 @@ const prepararBolsa = session => ({
     session.type,
     session.description
   ].filter(Boolean).join('\n'),
+
   rounds: [{
     round_number: 1,
     duration_seconds: String(segundos(session.duration)),
@@ -154,10 +161,22 @@ const prepararCircuitos = day => {
         texto(exercise.family),
         texto(exercise.exercise)
       ].filter(Boolean).join(' · '),
-      exercise.objective ? `Objetivo: ${exercise.objective}` : '',
-      exercise.technicalCue ? `Clave técnica: ${exercise.technicalCue}` : '',
-      exercise.intensityDose ? `Intensidad: ${exercise.intensityDose}` : '',
-      exercise.observations ? `Observaciones: ${exercise.observations}` : ''
+
+      exercise.objective
+        ? `Objetivo: ${exercise.objective}`
+        : '',
+
+      exercise.technicalCue
+        ? `Clave técnica: ${exercise.technicalCue}`
+        : '',
+
+      exercise.intensityDose
+        ? `Intensidad: ${exercise.intensityDose}`
+        : '',
+
+      exercise.observations
+        ? `Observaciones: ${exercise.observations}`
+        : ''
     ].filter(Boolean).join('\n'));
 
     return {
@@ -210,7 +229,10 @@ const obtenerOpciones = (tipo, week) => {
   return [];
 };
 
-export default function SelectorRutinaImportada({ tipo, onUseRoutine }) {
+export default function SelectorRutinaImportada({
+  tipo,
+  onUseRoutine
+}) {
   const [rutinas, setRutinas] = useState({
     pesas: [],
     resistencia: [],
@@ -226,8 +248,11 @@ export default function SelectorRutinaImportada({ tipo, onUseRoutine }) {
   const [sessionIndex, setSessionIndex] = useState('0');
 
   const cargar = async (forzar = false) => {
-    if (forzar) setRefreshing(true);
-    else setLoading(true);
+    if (forzar) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
 
     setError('');
     setSyncMessage('');
@@ -241,22 +266,29 @@ export default function SelectorRutinaImportada({ tipo, onUseRoutine }) {
       const user = authData?.user;
 
       if (!user) {
-        throw new Error('Iniciá sesión para cargar tus planificaciones.');
+        throw new Error(
+          'Iniciá sesión para cargar tus planificaciones.'
+        );
       }
 
-      // La sincronización con Google se ejecuta solamente para la cuenta administradora.
+      // La sincronización automática es exclusiva de la cuenta administradora.
       if (
         user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()
       ) {
         try {
           const { data, error: syncError } =
-            await supabase.functions.invoke('read-google-sheets', {
-              body: {}
-            });
+            await supabase.functions.invoke(
+              'read-google-sheets',
+              { body: {} }
+            );
 
           if (syncError) throw syncError;
+
           if (!data?.success) {
-            throw new Error(data?.error || 'No se pudo sincronizar Google Sheets.');
+            throw new Error(
+              data?.error ||
+              'No se pudo sincronizar Google Sheets.'
+            );
           }
 
           const pesasResult = data.importResults?.find(
@@ -264,13 +296,23 @@ export default function SelectorRutinaImportada({ tipo, onUseRoutine }) {
           );
 
           if (pesasResult?.saved) {
-            setSyncMessage('Planificaciones sincronizadas con Google Sheets.');
+            setSyncMessage(
+              'Planificaciones sincronizadas con Google Sheets.'
+            );
           } else {
-            setSyncMessage('Se leyó Google Sheets, pero revisá el resultado de la importación.');
+            setSyncMessage(
+              'Se ejecutó la lectura. Se muestran los últimos datos importados.'
+            );
           }
         } catch (syncError) {
-          console.error('No se pudo sincronizar Google Sheets:', syncError);
-          setSyncMessage('No se pudo actualizar ahora. Se muestran los últimos datos importados.');
+          console.error(
+            'No se pudo sincronizar Google Sheets:',
+            syncError
+          );
+
+          setSyncMessage(
+            'No se pudo actualizar ahora. Se muestran los últimos datos importados.'
+          );
         }
       }
 
@@ -278,14 +320,22 @@ export default function SelectorRutinaImportada({ tipo, onUseRoutine }) {
       const { data, error: queryError } = await supabase
         .from('imported_routine_sets')
         .select('routine_type, parsed_data, updated_at')
-        .eq('user_id', user.id);
+        .eq('user_id', user.id)
+        .order('updated_at', { ascending: true });
 
       if (queryError) throw queryError;
 
       setRutinas(leerSemanas(data));
     } catch (err) {
-      console.error('Error cargando planificaciones:', err);
-      setError(err.message || 'No se pudieron cargar las planificaciones.');
+      console.error(
+        'Error cargando planificaciones:',
+        err
+      );
+
+      setError(
+        err.message ||
+        'No se pudieron cargar las planificaciones.'
+      );
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -315,14 +365,26 @@ export default function SelectorRutinaImportada({ tipo, onUseRoutine }) {
 
   const aplicar = () => {
     const opcion = opciones[Number(sessionIndex)];
+
     if (!opcion || !semanaActual) return;
 
     let resultado = null;
 
-    if (tipo === 'pesas') resultado = prepararPesas(opcion.data);
-    if (tipo === 'resistencia') resultado = prepararResistencia(opcion.data);
-    if (tipo === 'bolsa') resultado = prepararBolsa(opcion.data);
-    if (tipo === 'circuitos') resultado = prepararCircuitos(opcion.data);
+    if (tipo === 'pesas') {
+      resultado = prepararPesas(opcion.data);
+    }
+
+    if (tipo === 'resistencia') {
+      resultado = prepararResistencia(opcion.data);
+    }
+
+    if (tipo === 'bolsa') {
+      resultado = prepararBolsa(opcion.data);
+    }
+
+    if (tipo === 'circuitos') {
+      resultado = prepararCircuitos(opcion.data);
+    }
 
     if (!resultado) return;
 
@@ -336,11 +398,14 @@ export default function SelectorRutinaImportada({ tipo, onUseRoutine }) {
       type: tipo,
       week_label: `Semana ${weekNumber}`,
       session_label: opcion.label,
+
       routine_template: {
         type: tipo,
         source_title: 'Planificación de entrenamiento',
         week_index: Number(weekIndex),
-        source_week: semanaActual.sourceWeek ?? Number(weekIndex) + 1,
+        source_week:
+          semanaActual.sourceWeek ??
+          Number(weekIndex) + 1,
         display_week: weekNumber,
         session_label: opcion.label,
         session_date: opcion.date,
@@ -364,10 +429,12 @@ export default function SelectorRutinaImportada({ tipo, onUseRoutine }) {
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <FileSpreadsheet className="w-5 h-5 text-yellow-400" />
+
           <div>
             <h4 className="text-sm font-black uppercase text-white">
               Usar planificación
             </h4>
+
             <p className="text-[10px] text-zinc-500">
               Elegí una semana y una sesión de tu planilla.
             </p>
@@ -381,10 +448,11 @@ export default function SelectorRutinaImportada({ tipo, onUseRoutine }) {
           className="rounded-lg border border-zinc-700 p-2 text-yellow-400 disabled:opacity-40"
           title="Actualizar planificaciones"
         >
-          {refreshing || loading
-            ? <Loader2 className="w-4 h-4 animate-spin" />
-            : <RefreshCw className="w-4 h-4" />
-          }
+          {refreshing || loading ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <RefreshCw className="w-4 h-4" />
+          )}
         </button>
       </div>
 
@@ -415,13 +483,17 @@ export default function SelectorRutinaImportada({ tipo, onUseRoutine }) {
             <label className="mb-2 block text-[10px] font-bold uppercase tracking-wider text-zinc-400">
               Semana
             </label>
+
             <select
               value={weekIndex}
               onChange={event => setWeekIndex(event.target.value)}
               className="w-full rounded-xl border border-zinc-700 bg-black px-3 py-3 text-sm text-white"
             >
               {semanas.map((week, index) => (
-                <option key={`${week.sourceWeek ?? index}`} value={index}>
+                <option
+                  key={`${week.sourceWeek ?? index}`}
+                  value={index}
+                >
                   Semana {week.displayWeek ?? week.sourceWeek ?? index + 1}
                   {week.title ? ` · ${week.title}` : ''}
                 </option>
@@ -431,8 +503,11 @@ export default function SelectorRutinaImportada({ tipo, onUseRoutine }) {
 
           <div>
             <label className="mb-2 block text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-              {tipo === 'bolsa' ? 'Sesión' : 'Día de entrenamiento'}
+              {tipo === 'bolsa'
+                ? 'Sesión'
+                : 'Día de entrenamiento'}
             </label>
+
             <select
               value={sessionIndex}
               onChange={event => setSessionIndex(event.target.value)}
@@ -478,7 +553,7 @@ export default function SelectorRutinaImportada({ tipo, onUseRoutine }) {
 
               {tipo === 'circuitos' && (
                 <p className="mt-1 text-xs text-zinc-400">
-                  {(opciones[Number(sessionIndex)].data.rounds || []).length} rondas planificadas
+                  {(opciones[Number(sessionIndex)].data.rounds || []).length} rondas planificadas.
                 </p>
               )}
             </div>
@@ -497,4 +572,4 @@ export default function SelectorRutinaImportada({ tipo, onUseRoutine }) {
       )}
     </section>
   );
-}
+            }
