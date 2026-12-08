@@ -17,7 +17,8 @@ import {
 import { supabase } from './supabaseClient';
 import EntrenamientoPersonal from './EntrenamientoPersonal';
 import MiCampamento from './MiCampamento';
-import SeguimientoAtleta from './SeguimientoAtleta';
+import AlimentacionAtleta from './AlimentacionAtleta';
+import RecuperacionAtleta from './RecuperacionAtleta';
 import MiProgreso from './MiProgreso';
 import GoogleSheetsConnect from './componentes/GoogleSheetsConnect';
 import NutricionPersonal from './NutricionPersonal';
@@ -173,11 +174,14 @@ export default function MiEspacio({ session }) {
             .from('nutrition_daily_logs')
             .select('log_date, meals, water_liters, body_weight_kg, energy, notes')
             .eq('user_id', user.id)
-            .order('log_date', { ascending: true })
+            .order('log_date', { ascending: false })
             .limit(365);
 
         if (nutricionError) {
-          console.error('Error cargando registros de nutrición:', nutricionError);
+          console.error(
+            'Error cargando registros de nutrición:',
+            nutricionError
+          );
           setRegistrosNutricion([]);
         } else {
           setRegistrosNutricion(nutricionData || []);
@@ -196,13 +200,22 @@ export default function MiEspacio({ session }) {
     cargarResumen();
   }, [cargarResumen]);
 
+  // Para Joel se usan los registros de nutrición.
+  // Para alumnos se usan los registros generales del atleta.
+  const registrosDePesoYAgua = esJoel
+    ? registrosNutricion
+    : registros;
+
   const ultimoPeso = useMemo(
-    () => registros.find(r => r.body_weight_kg !== null),
-    [registros]
+    () => registrosDePesoYAgua.find(
+      r => r.body_weight_kg !== null && r.body_weight_kg !== undefined
+    ),
+    [registrosDePesoYAgua]
   );
 
   const promedioAgua = useMemo(() => {
-    const valores = registros
+    const valores = registrosDePesoYAgua
+      .filter(r => r.water_liters !== null && r.water_liters !== undefined)
       .slice(0, 7)
       .map(r => Number(r.water_liters))
       .filter(Number.isFinite);
@@ -213,7 +226,7 @@ export default function MiEspacio({ session }) {
       valores.reduce((total, valor) => total + valor, 0) /
       valores.length
     ).toFixed(1);
-  }, [registros]);
+  }, [registrosDePesoYAgua]);
 
   const entrenamientosMes = useMemo(() => {
     const limite = new Date();
@@ -234,7 +247,8 @@ export default function MiEspacio({ session }) {
     entrenamiento: 'Entrenamiento',
     campamento: 'Mi Campamento',
     alimentacion: esJoel ? 'Mi nutrición' : 'Alimentación',
-    recuperacion: 'Recuperación'
+    recuperacion: 'Recuperación',
+    progreso: 'Mi Progreso'
   };
 
   const volverInicio = () => {
@@ -386,38 +400,28 @@ export default function MiEspacio({ session }) {
                 {error}
               </div>
             ) : (
-              <>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  <Indicador
-                    icono={Scale}
-                    titulo="Último peso"
-                    valor={ultimoPeso?.body_weight_kg ?? '—'}
-                    unidad={ultimoPeso ? 'kg' : ''}
-                  />
-
-                  <Indicador
-                    icono={Activity}
-                    titulo="Entrenamientos"
-                    valor={entrenamientosMes}
-                    unidad="30 días"
-                  />
-
-                  <Indicador
-                    icono={Droplets}
-                    titulo="Agua promedio"
-                    valor={promedioAgua}
-                    unidad={promedioAgua === '—' ? '' : 'L'}
-                  />
-                </div>
-
-                <MiProgreso
-                  registros={registros}
-                  sesiones={sesiones}
-                  registrosNutricion={registrosNutricion}
-                  mostrarNutricion={esJoel}
-                  compacto
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <Indicador
+                  icono={Scale}
+                  titulo="Último peso"
+                  valor={ultimoPeso?.body_weight_kg ?? '—'}
+                  unidad={ultimoPeso ? 'kg' : ''}
                 />
-              </>
+
+                <Indicador
+                  icono={Activity}
+                  titulo="Entrenamientos"
+                  valor={entrenamientosMes}
+                  unidad="30 días"
+                />
+
+                <Indicador
+                  icono={Droplets}
+                  titulo="Agua promedio"
+                  valor={promedioAgua}
+                  unidad={promedioAgua === '—' ? '' : 'L'}
+                />
+              </div>
             )}
           </section>
 
@@ -462,7 +466,7 @@ export default function MiEspacio({ session }) {
                   </p>
                 </div>
 
-                <SeguimientoAtleta />
+                <AlimentacionAtleta />
               </div>
             )
           )}
@@ -475,7 +479,7 @@ export default function MiEspacio({ session }) {
                 </p>
               </div>
 
-              <SeguimientoAtleta />
+              <RecuperacionAtleta />
             </div>
           )}
 
