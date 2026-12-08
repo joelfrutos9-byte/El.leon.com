@@ -3,19 +3,40 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   CalendarDays,
   CheckCircle2,
-  ChevronDown,
   FileSpreadsheet,
   Loader2,
   RefreshCw
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
 
-const MODALIDADES = [
-  { id: 'pesas', label: 'Pesas' },
-  { id: 'resistencia', label: 'Resistencia' },
-  { id: 'bolsa', label: 'Bolsa' },
-  { id: 'circuitos', label: 'Circuitos' }
-];
+const ADMIN_EMAIL = 'joelfrutosdiaz10@gmail.com';
+
+const texto = value => {
+  if (value === null || value === undefined) return '';
+  if (Array.isArray(value)) return value.join(' / ');
+  return String(value);
+};
+
+const numero = value => {
+  const match = String(value ?? '').replace(',', '.').match(/\d+(?:\.\d+)?/);
+  return match ? Number(match[0]) : null;
+};
+
+const segundos = value => {
+  const raw = String(value ?? '').trim();
+  const min = raw.match(/(\d+)\s*(?:min|m|')/i);
+  const sec = raw.match(/(\d+)\s*(?:seg|s|")/i);
+
+  if (min || sec) {
+    return Math.max(
+      1,
+      (min ? Number(min[1]) * 60 : 0) +
+      (sec ? Number(sec[1]) : 0)
+    );
+  }
+
+  return 180;
+};
 
 const leerSemanas = records => {
   const resultado = {
@@ -29,106 +50,67 @@ const leerSemanas = records => {
     const rutinas = record.parsed_data?.routines || {};
 
     if (record.routine_type === 'pesas') {
-      resultado.pesas = Array.isArray(rutinas.pesas?.weeks)
-        ? rutinas.pesas.weeks
-        : [];
-
-      resultado.resistencia = Array.isArray(rutinas.resistencia?.weeks)
-        ? rutinas.resistencia.weeks
-        : [];
+      resultado.pesas = rutinas.pesas?.weeks || [];
+      resultado.resistencia = rutinas.resistencia?.weeks || [];
     }
 
     if (record.routine_type === 'bolsa') {
-      resultado.bolsa = Array.isArray(rutinas.bolsa?.weeks)
-        ? rutinas.bolsa.weeks
-        : [];
+      resultado.bolsa = rutinas.bolsa?.weeks || [];
     }
 
     if (record.routine_type === 'circuitos') {
-      resultado.circuitos = Array.isArray(rutinas.circuitos?.weeks)
-        ? rutinas.circuitos.weeks
-        : [];
+      resultado.circuitos = rutinas.circuitos?.weeks || [];
     }
   });
 
   return resultado;
 };
 
-const texto = value => {
-  if (value === null || value === undefined) return '';
-  if (Array.isArray(value)) return value.join(' / ');
-  return String(value);
-};
-
-const numero = value => {
-  const match = String(value ?? '').replace(',', '.').match(/\d+(?:\.\d+)?/);
-  return match ? Number(match[0]) : null;
-};
-
-const duracionEnSegundos = value => {
-  const raw = String(value ?? '').trim();
-  if (!raw) return 180;
-
-  const minutos = raw.match(/(\d+)\s*['´′m]/i);
-  const segundos = raw.match(/(\d+)\s*["″s]/i);
-
-  if (minutos || segundos) {
-    return Math.max(
-      1,
-      (minutos ? Number(minutos[1]) * 60 : 0) +
-      (segundos ? Number(segundos[1]) : 0)
-    );
-  }
-
-  const simple = numero(raw);
-  return simple ? Math.max(1, Math.round(simple)) : 180;
-};
-
-const crearSeries = exercise => {
-  const cantidad = Math.max(
-    1,
-    numero(exercise.sets) ||
-    exercise.repetitions?.length ||
-    exercise.kilograms?.length ||
-    1
-  );
-
-  return Array.from({ length: cantidad }, (_, index) => {
-    const repsRaw = exercise.repetitions?.[index] ??
-      exercise.repetitions?.[0] ??
-      '';
-
-    const pesoRaw = exercise.kilograms?.[index] ??
-      exercise.kilograms?.[0] ??
-      '';
-
-    const reps = numero(repsRaw);
-    const peso = numero(pesoRaw);
-
-    return {
-      reps: String(reps && reps > 0 ? Math.round(reps) : 1),
-      weight_kg: String(peso !== null && peso >= 0 ? peso : 0),
-      planned_reps: texto(repsRaw),
-      planned_weight: texto(pesoRaw)
-    };
-  });
-};
-
 const prepararPesas = day => ({
   exercises: (day.exercises || [])
     .filter(item => item.name || item.exercise)
-    .map(item => ({
-      exercise_name: texto(item.name || item.exercise),
-      sets: crearSeries(item),
-      planned_instruction: texto(item.instruction),
-      planned_group: texto(item.group),
-      planned_rir: texto(item.rir)
-    }))
+    .map(item => {
+      const cantidad = Math.max(
+        1,
+        numero(item.sets) ||
+        item.repetitions?.length ||
+        item.kilograms?.length ||
+        1
+      );
+
+      const sets = Array.from({ length: cantidad }, (_, index) => {
+        const repsPlan = texto(
+          item.repetitions?.[index] ??
+          item.repetitions?.[0] ??
+          ''
+        );
+
+        const pesoPlan = texto(
+          item.kilograms?.[index] ??
+          item.kilograms?.[0] ??
+          ''
+        );
+
+        return {
+          reps: String(Math.max(1, numero(repsPlan) || 1)),
+          weight_kg: String(Math.max(0, numero(pesoPlan) ?? 0)),
+          planned_reps: repsPlan,
+          planned_weight: pesoPlan
+        };
+      });
+
+      return {
+        exercise_name: texto(item.name || item.exercise),
+        sets,
+        planned_instruction: texto(item.instruction),
+        planned_group: texto(item.group),
+        planned_rir: texto(item.rir)
+      };
+    })
 });
 
 const prepararResistencia = day => {
   const prescripcion = texto(day.prescription).trim();
-
   const bloques = prescripcion
     .split(/\n+/)
     .map(line => line.trim())
@@ -139,7 +121,7 @@ const prepararResistencia = day => {
     rounds: (bloques.length ? bloques : [prescripcion || 'Trabajo de resistencia'])
       .map((bloque, index) => ({
         round_number: index + 1,
-        duration_seconds: String(duracionEnSegundos(bloque)),
+        duration_seconds: '180',
         focus: `Bloque ${index + 1}`,
         intensity: '7',
         notes: bloque
@@ -147,45 +129,43 @@ const prepararResistencia = day => {
   };
 };
 
-const prepararBolsa = session => {
-  const duracion = duracionEnSegundos(session.duration);
-
-  return {
-    protocolo: [
-      session.type,
+const prepararBolsa = session => ({
+  protocolo: [
+    session.type,
+    session.description
+  ].filter(Boolean).join('\n'),
+  rounds: [{
+    round_number: 1,
+    duration_seconds: String(segundos(session.duration)),
+    focus: texto(session.type) || 'Trabajo de bolsa',
+    intensity: String(numero(session.intensity) || 7),
+    notes: [
+      session.date,
       session.description
-    ].filter(Boolean).join('\n'),
-    rounds: [{
-      round_number: 1,
-      duration_seconds: String(duracion),
-      focus: texto(session.type) || 'Trabajo de bolsa',
-      intensity: String(numero(session.intensity) || 7),
-      notes: [
-        session.date,
-        session.description
-      ].filter(Boolean).join('\n')
-    }]
-  };
-};
+    ].filter(Boolean).join('\n')
+  }]
+});
 
 const prepararCircuitos = day => {
   const rounds = (day.rounds || []).map((round, index) => {
-    const ejercicios = (round.exercises || []).map(exercise => {
-      return [
-        `${texto(exercise.time)} · ${texto(exercise.family)} · ${texto(exercise.exercise)}`,
-        exercise.objective ? `Objetivo: ${exercise.objective}` : '',
-        exercise.technicalCue ? `Clave técnica: ${exercise.technicalCue}` : '',
-        exercise.intensityDose ? `Intensidad: ${exercise.intensityDose}` : '',
-        exercise.observations ? `Observaciones: ${exercise.observations}` : ''
-      ].filter(Boolean).join('\n');
-    }).filter(Boolean);
+    const ejercicios = (round.exercises || []).map(exercise => [
+      [
+        texto(exercise.time),
+        texto(exercise.family),
+        texto(exercise.exercise)
+      ].filter(Boolean).join(' · '),
+      exercise.objective ? `Objetivo: ${exercise.objective}` : '',
+      exercise.technicalCue ? `Clave técnica: ${exercise.technicalCue}` : '',
+      exercise.intensityDose ? `Intensidad: ${exercise.intensityDose}` : '',
+      exercise.observations ? `Observaciones: ${exercise.observations}` : ''
+    ].filter(Boolean).join('\n'));
 
     return {
       round_number: index + 1,
       duration_seconds: '180',
       focus: texto(round.title) || `Ronda ${index + 1}`,
       intensity: '8',
-      notes: ejercicios.join('\n\n')
+      notes: ejercicios.filter(Boolean).join('\n\n')
     };
   });
 
@@ -230,10 +210,7 @@ const obtenerOpciones = (tipo, week) => {
   return [];
 };
 
-export default function SelectorRutinaImportada({
-  tipo,
-  onUseRoutine
-}) {
+export default function SelectorRutinaImportada({ tipo, onUseRoutine }) {
   const [rutinas, setRutinas] = useState({
     pesas: [],
     resistencia: [],
@@ -244,12 +221,16 @@ export default function SelectorRutinaImportada({
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const [syncMessage, setSyncMessage] = useState('');
   const [weekIndex, setWeekIndex] = useState('0');
   const [sessionIndex, setSessionIndex] = useState('0');
 
-  const cargar = async (refresh = false) => {
-    refresh ? setRefreshing(true) : setLoading(true);
+  const cargar = async (forzar = false) => {
+    if (forzar) setRefreshing(true);
+    else setLoading(true);
+
     setError('');
+    setSyncMessage('');
 
     try {
       const { data: authData, error: authError } =
@@ -258,8 +239,42 @@ export default function SelectorRutinaImportada({
       if (authError) throw authError;
 
       const user = authData?.user;
-      if (!user) throw new Error('Iniciá sesión para cargar tus planificaciones.');
 
+      if (!user) {
+        throw new Error('Iniciá sesión para cargar tus planificaciones.');
+      }
+
+      // La sincronización con Google se ejecuta solamente para la cuenta administradora.
+      if (
+        user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()
+      ) {
+        try {
+          const { data, error: syncError } =
+            await supabase.functions.invoke('read-google-sheets', {
+              body: {}
+            });
+
+          if (syncError) throw syncError;
+          if (!data?.success) {
+            throw new Error(data?.error || 'No se pudo sincronizar Google Sheets.');
+          }
+
+          const pesasResult = data.importResults?.find(
+            item => item.routineType === 'pesas'
+          );
+
+          if (pesasResult?.saved) {
+            setSyncMessage('Planificaciones sincronizadas con Google Sheets.');
+          } else {
+            setSyncMessage('Se leyó Google Sheets, pero revisá el resultado de la importación.');
+          }
+        } catch (syncError) {
+          console.error('No se pudo sincronizar Google Sheets:', syncError);
+          setSyncMessage('No se pudo actualizar ahora. Se muestran los últimos datos importados.');
+        }
+      }
+
+      // Se consulta después de sincronizar para traer la versión más reciente.
       const { data, error: queryError } = await supabase
         .from('imported_routine_sets')
         .select('routine_type, parsed_data, updated_at')
@@ -287,7 +302,6 @@ export default function SelectorRutinaImportada({
   }, [tipo]);
 
   const semanas = rutinas[tipo] || [];
-
   const semanaActual = semanas[Number(weekIndex)] || null;
 
   const opciones = useMemo(
@@ -303,36 +317,35 @@ export default function SelectorRutinaImportada({
     const opcion = opciones[Number(sessionIndex)];
     if (!opcion || !semanaActual) return;
 
-    const base = {
-      type: tipo,
-      source_title: `Planificación de ${tipo}`,
-      week_index: Number(weekIndex),
-      source_week: semanaActual.sourceWeek ?? Number(weekIndex) + 1,
-      display_week: semanaActual.displayWeek ?? Number(weekIndex) + 1,
-      session_label: opcion.label,
-      session_date: opcion.date,
-      planned_snapshot: opcion.data
-    };
+    let resultado = null;
 
-    let resultado;
-
-    if (tipo === 'pesas') {
-      resultado = prepararPesas(opcion.data);
-    } else if (tipo === 'resistencia') {
-      resultado = prepararResistencia(opcion.data);
-    } else if (tipo === 'bolsa') {
-      resultado = prepararBolsa(opcion.data);
-    } else if (tipo === 'circuitos') {
-      resultado = prepararCircuitos(opcion.data);
-    }
+    if (tipo === 'pesas') resultado = prepararPesas(opcion.data);
+    if (tipo === 'resistencia') resultado = prepararResistencia(opcion.data);
+    if (tipo === 'bolsa') resultado = prepararBolsa(opcion.data);
+    if (tipo === 'circuitos') resultado = prepararCircuitos(opcion.data);
 
     if (!resultado) return;
 
+    const weekNumber =
+      semanaActual.displayWeek ??
+      semanaActual.sourceWeek ??
+      Number(weekIndex) + 1;
+
     onUseRoutine({
       ...resultado,
-      routine_template: base,
-      week_label: `Semana ${base.display_week}`,
-      session_label: opcion.label
+      type: tipo,
+      week_label: `Semana ${weekNumber}`,
+      session_label: opcion.label,
+      routine_template: {
+        type: tipo,
+        source_title: 'Planificación de entrenamiento',
+        week_index: Number(weekIndex),
+        source_week: semanaActual.sourceWeek ?? Number(weekIndex) + 1,
+        display_week: weekNumber,
+        session_label: opcion.label,
+        session_date: opcion.date,
+        planned_snapshot: opcion.data
+      }
     });
   };
 
@@ -356,7 +369,7 @@ export default function SelectorRutinaImportada({
               Usar planificación
             </h4>
             <p className="text-[10px] text-zinc-500">
-              Cargá una semana y sesión desde tus planillas.
+              Elegí una semana y una sesión de tu planilla.
             </p>
           </div>
         </div>
@@ -375,10 +388,16 @@ export default function SelectorRutinaImportada({
         </button>
       </div>
 
+      {syncMessage && (
+        <p className="text-[10px] text-emerald-400">
+          {syncMessage}
+        </p>
+      )}
+
       {loading ? (
         <div className="flex items-center gap-2 py-3 text-xs text-zinc-400">
           <Loader2 className="w-4 h-4 animate-spin" />
-          Cargando planificaciones...
+          Actualizando y cargando planificaciones...
         </div>
       ) : error ? (
         <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-3">
@@ -459,7 +478,7 @@ export default function SelectorRutinaImportada({
 
               {tipo === 'circuitos' && (
                 <p className="mt-1 text-xs text-zinc-400">
-                  {(opciones[Number(sessionIndex)].data.rounds || []).length} rondas planificadas · {texto(opciones[Number(sessionIndex)].data.focus)}
+                  {(opciones[Number(sessionIndex)].data.rounds || []).length} rondas planificadas
                 </p>
               )}
             </div>
