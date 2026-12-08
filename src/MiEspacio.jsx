@@ -1,17 +1,21 @@
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState
+} from 'react';
+
 import {
-  Activity,
   ArrowLeft,
   ChevronRight,
   Dumbbell,
   Flag,
   HeartPulse,
   Loader2,
-  Scale,
   ShieldCheck,
   Utensils,
-  Droplets
+  TrendingUp
 } from 'lucide-react';
 
 import { supabase } from './supabaseClient';
@@ -24,6 +28,10 @@ import GoogleSheetsConnect from './componentes/GoogleSheetsConnect';
 import NutricionPersonal from './NutricionPersonal';
 
 const ADMIN_EMAIL = 'joelfrutosdiaz10@gmail.com';
+
+/* --------------------------------
+   APARTADOS DE MI ESPACIO
+--------------------------------- */
 
 const SECCIONES = [
   {
@@ -41,7 +49,7 @@ const SECCIONES = [
   {
     id: 'alimentacion',
     titulo: 'Alimentación',
-    descripcion: 'Comidas, peso y agua',
+    descripcion: 'Comidas, peso e hidratación',
     icono: Utensils
   },
   {
@@ -49,8 +57,18 @@ const SECCIONES = [
     titulo: 'Recuperación',
     descripcion: 'Sueño, energía y fatiga',
     icono: HeartPulse
+  },
+  {
+    id: 'progreso',
+    titulo: 'Mi Progreso',
+    descripcion: 'Gráficos y evolución general',
+    icono: TrendingUp
   }
 ];
+
+/* --------------------------------
+   TARJETA DE ACCESO
+--------------------------------- */
 
 function AccesoSeccion({ seccion, onClick }) {
   const Icono = seccion.icono;
@@ -82,30 +100,14 @@ function AccesoSeccion({ seccion, onClick }) {
   );
 }
 
-function Indicador({ icono: Icono, titulo, valor, unidad = '' }) {
-  return (
-    <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
-      <Icono className="mb-3 h-5 w-5 text-yellow-400" />
-
-      <p className="text-[9px] font-bold uppercase tracking-wider text-zinc-500">
-        {titulo}
-      </p>
-
-      <p className="mt-1 text-2xl font-black text-white">
-        {valor}
-        <span className="ml-1 text-xs font-bold text-zinc-500">
-          {unidad}
-        </span>
-      </p>
-    </div>
-  );
-}
+/* --------------------------------
+   COMPONENTE PRINCIPAL
+--------------------------------- */
 
 export default function MiEspacio({ session }) {
   const [seccion, setSeccion] = useState('inicio');
   const [usuario, setUsuario] = useState(session?.user || null);
 
-  const [campamento, setCampamento] = useState(null);
   const [registros, setRegistros] = useState([]);
   const [registrosNutricion, setRegistrosNutricion] = useState([]);
   const [sesiones, setSesiones] = useState([]);
@@ -123,13 +125,19 @@ export default function MiEspacio({ session }) {
       usuario?.email?.split('@')[0] ||
       'Atleta';
 
+  /* --------------------------------
+     CARGAR DATOS
+  --------------------------------- */
+
   const cargarResumen = useCallback(async () => {
     setCargando(true);
     setError('');
 
     try {
-      const { data: authData, error: authError } =
-        await supabase.auth.getUser();
+      const {
+        data: authData,
+        error: authError
+      } = await supabase.auth.getUser();
 
       if (authError) throw authError;
 
@@ -137,26 +145,44 @@ export default function MiEspacio({ session }) {
 
       if (!user) {
         setUsuario(null);
-        throw new Error('Iniciá sesión para acceder a tu espacio.');
+        throw new Error(
+          'Iniciá sesión para acceder a tu espacio.'
+        );
       }
 
       setUsuario(user);
-      setCampamento(user.user_metadata?.mi_campamento || null);
 
       const cuentaPropietario =
         user.email?.toLowerCase() === ADMIN_EMAIL;
 
-      const [logsResult, sessionsResult] = await Promise.all([
+      const [
+        logsResult,
+        sessionsResult
+      ] = await Promise.all([
         supabase
           .from('athlete_daily_logs')
-          .select('log_date, body_weight_kg, water_liters, sleep_hours, energy, fatigue, soreness')
+          .select(`
+            log_date,
+            body_weight_kg,
+            water_liters,
+            sleep_hours,
+            energy,
+            fatigue,
+            soreness
+          `)
           .eq('user_id', user.id)
           .order('log_date', { ascending: false })
           .limit(90),
 
         supabase
           .from('training_sessions')
-          .select('id, session_type, session_date, intensity, duration_minutes')
+          .select(`
+            id,
+            session_type,
+            session_date,
+            intensity,
+            duration_minutes
+          `)
           .eq('user_id', user.id)
           .order('session_date', { ascending: false })
           .limit(200)
@@ -169,19 +195,29 @@ export default function MiEspacio({ session }) {
       setSesiones(sessionsResult.data || []);
 
       if (cuentaPropietario) {
-        const { data: nutricionData, error: nutricionError } =
-          await supabase
-            .from('nutrition_daily_logs')
-            .select('log_date, meals, water_liters, body_weight_kg, energy, notes')
-            .eq('user_id', user.id)
-            .order('log_date', { ascending: false })
-            .limit(365);
+        const {
+          data: nutricionData,
+          error: nutricionError
+        } = await supabase
+          .from('nutrition_daily_logs')
+          .select(`
+            log_date,
+            meals,
+            water_liters,
+            body_weight_kg,
+            energy,
+            notes
+          `)
+          .eq('user_id', user.id)
+          .order('log_date', { ascending: false })
+          .limit(365);
 
         if (nutricionError) {
           console.error(
             'Error cargando registros de nutrición:',
             nutricionError
           );
+
           setRegistrosNutricion([]);
         } else {
           setRegistrosNutricion(nutricionData || []);
@@ -190,7 +226,9 @@ export default function MiEspacio({ session }) {
         setRegistrosNutricion([]);
       }
     } catch (err) {
-      setError(err.message || 'No se pudo cargar el resumen.');
+      setError(
+        err.message || 'No se pudo cargar tu espacio.'
+      );
     } finally {
       setCargando(false);
     }
@@ -200,53 +238,60 @@ export default function MiEspacio({ session }) {
     cargarResumen();
   }, [cargarResumen]);
 
-  // Para Joel se usan los registros de nutrición.
-  // Para alumnos se usan los registros generales del atleta.
-  const registrosDePesoYAgua = esJoel
-    ? registrosNutricion
-    : registros;
+  /* --------------------------------
+     UNIFICAR ENERGÍA PARA PROGRESO
 
-  const ultimoPeso = useMemo(
-    () => registrosDePesoYAgua.find(
-      r => r.body_weight_kg !== null && r.body_weight_kg !== undefined
-    ),
-    [registrosDePesoYAgua]
-  );
+     Joel registra energía en nutrition_daily_logs.
+     Los alumnos la registran en athlete_daily_logs.
 
-  const promedioAgua = useMemo(() => {
-    const valores = registrosDePesoYAgua
-      .filter(r => r.water_liters !== null && r.water_liters !== undefined)
-      .slice(0, 7)
-      .map(r => Number(r.water_liters))
-      .filter(Number.isFinite);
+     Se combinan por fecha para que el gráfico de
+     Recuperación pueda mostrarla sin duplicar datos.
+  --------------------------------- */
 
-    if (!valores.length) return '—';
+  const registrosParaProgreso = useMemo(() => {
+    if (!esJoel) {
+      return registros;
+    }
 
-    return (
-      valores.reduce((total, valor) => total + valor, 0) /
-      valores.length
-    ).toFixed(1);
-  }, [registrosDePesoYAgua]);
+    const porFecha = new Map();
 
-  const entrenamientosMes = useMemo(() => {
-    const limite = new Date();
-    limite.setDate(limite.getDate() - 30);
+    registros.forEach(registro => {
+      porFecha.set(registro.log_date, {
+        ...registro
+      });
+    });
 
-    return sesiones.filter(
-      s => new Date(`${s.session_date}T12:00:00`) >= limite
-    ).length;
-  }, [sesiones]);
+    registrosNutricion.forEach(registro => {
+      const fecha = registro.log_date;
 
-  const campamentoActivo = campamento?.nombre || 'Sin campamento activo';
+      if (!fecha) return;
 
-  const pesoObjetivo = campamento?.pesoObjetivo
-    ? `${campamento.pesoObjetivo} kg`
-    : 'Sin definir';
+      const existente = porFecha.get(fecha) || {
+        log_date: fecha
+      };
+
+      porFecha.set(fecha, {
+        ...existente,
+        energy: registro.energy
+      });
+    });
+
+    return Array.from(porFecha.values()).sort(
+      (a, b) =>
+        String(b.log_date).localeCompare(String(a.log_date))
+    );
+  }, [esJoel, registros, registrosNutricion]);
+
+  /* --------------------------------
+     NAVEGACIÓN
+  --------------------------------- */
 
   const tituloSeccion = {
     entrenamiento: 'Entrenamiento',
     campamento: 'Mi Campamento',
-    alimentacion: esJoel ? 'Mi nutrición' : 'Alimentación',
+    alimentacion: esJoel
+      ? 'Mi nutrición'
+      : 'Alimentación',
     recuperacion: 'Recuperación',
     progreso: 'Mi Progreso'
   };
@@ -256,8 +301,14 @@ export default function MiEspacio({ session }) {
     cargarResumen();
   };
 
+  /* --------------------------------
+     PANTALLA
+  --------------------------------- */
+
   return (
     <div className="mx-auto max-w-5xl space-y-5 pb-8">
+
+      {/* VOLVER */}
 
       {seccion !== 'inicio' && (
         <button
@@ -270,8 +321,14 @@ export default function MiEspacio({ session }) {
         </button>
       )}
 
+      {/* --------------------------------
+          INICIO
+      --------------------------------- */}
+
       {seccion === 'inicio' ? (
         <>
+          {/* PRESENTACIÓN */}
+
           <section className="relative overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 p-6 sm:p-8">
             <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-yellow-400/5 blur-3xl" />
 
@@ -305,47 +362,7 @@ export default function MiEspacio({ session }) {
             </div>
           </section>
 
-          <button
-            type="button"
-            onClick={() => setSeccion('campamento')}
-            className="relative w-full overflow-hidden rounded-3xl border border-yellow-400/25 bg-gradient-to-br from-yellow-400/10 to-zinc-950 p-5 text-left transition hover:border-yellow-400/50 sm:p-6"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[10px] font-black uppercase tracking-widest text-yellow-400">
-                Mi campamento actual
-              </span>
-
-              <span className="rounded-full border border-yellow-400/20 bg-yellow-400/10 px-3 py-1 text-[9px] font-black uppercase text-yellow-400">
-                {campamento?.estado || 'Por definir'}
-              </span>
-            </div>
-
-            <h2 className="mt-3 text-2xl font-black uppercase text-white">
-              {campamentoActivo}
-            </h2>
-
-            <p className="mt-1 text-xs text-zinc-400">
-              {campamento?.objetivoPrincipal ||
-                'Definí tus objetivos y organizá tu próxima etapa.'}
-            </p>
-
-            <div className="mt-5 flex items-end justify-between gap-3">
-              <div>
-                <p className="text-[9px] font-bold uppercase text-zinc-500">
-                  Peso objetivo
-                </p>
-
-                <p className="mt-1 text-2xl font-black text-yellow-400">
-                  {pesoObjetivo}
-                </p>
-              </div>
-
-              <span className="flex items-center gap-2 text-[10px] font-black uppercase text-yellow-400">
-                Ver campamento
-                <ChevronRight className="h-4 w-4" />
-              </span>
-            </div>
-          </button>
+          {/* APARTADOS */}
 
           <section className="space-y-3">
             <div className="px-1">
@@ -354,7 +371,7 @@ export default function MiEspacio({ session }) {
               </h2>
 
               <p className="mt-1 text-[10px] text-zinc-500">
-                Entrá a cada área de tu espacio personal.
+                Cada apartado tiene una función dentro de tu preparación.
               </p>
             </div>
 
@@ -369,61 +386,20 @@ export default function MiEspacio({ session }) {
             </div>
           </section>
 
-          <section className="space-y-3">
-            <div className="flex items-center justify-between px-1">
-              <div>
-                <h2 className="text-sm font-black uppercase tracking-wider text-white">
-                  Mi Progreso
-                </h2>
+          {/* ESTADO DE CARGA */}
 
-                <p className="mt-1 text-[10px] text-zinc-500">
-                  Tu evolución a partir de los registros reales.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setSeccion('progreso')}
-                className="text-[10px] font-black uppercase text-yellow-400"
-              >
-                Ver todo →
-              </button>
+          {cargando && (
+            <div className="flex items-center justify-center gap-2 rounded-2xl border border-zinc-800 bg-zinc-950 p-5 text-xs text-zinc-400">
+              <Loader2 className="h-4 w-4 animate-spin text-yellow-400" />
+              Actualizando tus registros...
             </div>
+          )}
 
-            {cargando ? (
-              <div className="flex items-center justify-center gap-2 rounded-2xl border border-zinc-800 bg-zinc-950 p-8 text-xs text-zinc-400">
-                <Loader2 className="h-4 w-4 animate-spin text-yellow-400" />
-                Cargando estadísticas...
-              </div>
-            ) : error ? (
-              <div className="rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-xs text-red-300">
-                {error}
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <Indicador
-                  icono={Scale}
-                  titulo="Último peso"
-                  valor={ultimoPeso?.body_weight_kg ?? '—'}
-                  unidad={ultimoPeso ? 'kg' : ''}
-                />
-
-                <Indicador
-                  icono={Activity}
-                  titulo="Entrenamientos"
-                  valor={entrenamientosMes}
-                  unidad="30 días"
-                />
-
-                <Indicador
-                  icono={Droplets}
-                  titulo="Agua promedio"
-                  valor={promedioAgua}
-                  unidad={promedioAgua === '—' ? '' : 'L'}
-                />
-              </div>
-            )}
-          </section>
+          {error && (
+            <div className="rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-xs text-red-300">
+              {error}
+            </div>
+          )}
 
           <p className="pt-3 text-center text-[9px] text-zinc-600">
             EL LEÓN · Tu progreso pertenece a tu cuenta.
@@ -431,6 +407,8 @@ export default function MiEspacio({ session }) {
         </>
       ) : (
         <>
+          {/* ENCABEZADO DEL APARTADO */}
+
           <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5">
             <p className="text-[10px] font-black uppercase tracking-widest text-yellow-400">
               EL LEÓN · MI ESPACIO
@@ -440,6 +418,8 @@ export default function MiEspacio({ session }) {
               {tituloSeccion[seccion] || 'Mi Progreso'}
             </h1>
           </section>
+
+          {/* ENTRENAMIENTO */}
 
           {seccion === 'entrenamiento' && (
             <div className="space-y-4">
@@ -451,9 +431,13 @@ export default function MiEspacio({ session }) {
             </div>
           )}
 
+          {/* CAMPAMENTO */}
+
           {seccion === 'campamento' && (
             <MiCampamento />
           )}
+
+          {/* ALIMENTACIÓN */}
 
           {seccion === 'alimentacion' && (
             esJoel ? (
@@ -462,7 +446,8 @@ export default function MiEspacio({ session }) {
               <div className="space-y-3">
                 <div className="rounded-2xl border border-yellow-400/20 bg-yellow-400/5 p-4">
                   <p className="text-xs leading-relaxed text-zinc-300">
-                    Registrá tus comidas, peso corporal y consumo de agua. Todo queda asociado a tu cuenta.
+                    Registrá tus comidas, peso corporal y consumo de agua.
+                    Todo queda asociado a tu cuenta.
                   </p>
                 </div>
 
@@ -471,11 +456,14 @@ export default function MiEspacio({ session }) {
             )
           )}
 
+          {/* RECUPERACIÓN */}
+
           {seccion === 'recuperacion' && (
             <div className="space-y-3">
               <div className="rounded-2xl border border-yellow-400/20 bg-yellow-400/5 p-4">
                 <p className="text-xs leading-relaxed text-zinc-300">
-                  Controlá tu descanso, energía, fatiga y molestias musculares para acompañar tu preparación.
+                  Controlá tu descanso, energía, fatiga y molestias
+                  musculares para acompañar tu preparación.
                 </p>
               </div>
 
@@ -483,13 +471,26 @@ export default function MiEspacio({ session }) {
             </div>
           )}
 
+          {/* PROGRESO */}
+
           {seccion === 'progreso' && (
-            <MiProgreso
-              registros={registros}
-              sesiones={sesiones}
-              registrosNutricion={registrosNutricion}
-              mostrarNutricion={esJoel}
-            />
+            cargando ? (
+              <div className="flex items-center justify-center gap-2 rounded-2xl border border-zinc-800 bg-zinc-950 p-8 text-xs text-zinc-400">
+                <Loader2 className="h-4 w-4 animate-spin text-yellow-400" />
+                Cargando tu progreso...
+              </div>
+            ) : error ? (
+              <div className="rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-xs text-red-300">
+                {error}
+              </div>
+            ) : (
+              <MiProgreso
+                registros={registrosParaProgreso}
+                sesiones={sesiones}
+                registrosNutricion={registrosNutricion}
+                mostrarNutricion={esJoel}
+              />
+            )
           )}
         </>
       )}
