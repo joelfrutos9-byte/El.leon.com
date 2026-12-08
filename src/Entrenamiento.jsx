@@ -1,4 +1,3 @@
-
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
@@ -22,6 +21,7 @@ import {
 } from 'lucide-react';
 
 import { supabase } from './supabaseClient';
+import SelectorRutinaImportada from './SelectorRutinaImportada';
 
 // =====================================================
 // CONFIGURACIÓN
@@ -47,7 +47,7 @@ const RUTINAS = [
     nombre: 'Bolsa',
     descripcion: 'Rounds, técnica y ritmo',
     icono: Timer,
-    url: 'https://docs.google.com/spreadsheets/d/1fGP_SLwsMdSaj_1sMEqeyqQv8-9mUz4I/edit?usp=drivesdk&ouid=111845954219088078552&rtpof=true&sd=true'
+    url: 'https://docs.google.com/spreadsheets/d/1Dj5r76-EKPYu-rvdxh-Kf20ZI3EbCtIeQsG_xaLl9Lw/edit?usp=drivesdk'
   },
   {
     id: 'circuitos',
@@ -224,6 +224,9 @@ export default function Entrenamiento() {
   const [vueltasCircuito, setVueltasCircuito] = useState('3');
   const [companero, setCompanero] = useState('');
 
+  // Conserva la planificación que se utilizó para completar el formulario.
+  const [plantillaRutina, setPlantillaRutina] = useState(null);
+
   const [ejercicioSeleccionado, setEjercicioSeleccionado] = useState('');
 
   const [cargando, setCargando] = useState(true);
@@ -234,6 +237,81 @@ export default function Entrenamiento() {
     setMensaje({
       tipo: tipoMensaje,
       texto
+    });
+  };
+
+  // ===================================================
+  // APLICAR PLANIFICACIÓN IMPORTADA
+  // ===================================================
+
+  const aplicarRutinaImportada = rutina => {
+    if (!rutina || !rutina.type) return;
+
+    setTipo(rutina.type);
+    setPlantillaRutina(rutina.routine_template || null);
+
+    if (
+      rutina.routine_template?.session_date &&
+      /^\d{4}-\d{2}-\d{2}$/.test(rutina.routine_template.session_date)
+    ) {
+      setFecha(rutina.routine_template.session_date);
+    }
+
+    if (rutina.type === 'pesas') {
+      const ejerciciosImportados = (rutina.exercises || []).map(ejercicio => ({
+        exercise_name: ejercicio.exercise_name || '',
+        planned_instruction: ejercicio.planned_instruction || '',
+        planned_group: ejercicio.planned_group || '',
+        planned_rir: ejercicio.planned_rir || '',
+        sets: (ejercicio.sets || []).map(serie => ({
+          reps: String(serie.reps ?? '10'),
+          weight_kg: String(serie.weight_kg ?? '0'),
+          planned_reps: serie.planned_reps ?? '',
+          planned_weight: serie.planned_weight ?? ''
+        }))
+      }));
+
+      setEjercicios(
+        ejerciciosImportados.length
+          ? ejerciciosImportados
+          : [nuevoEjercicio()]
+      );
+    }
+
+    if (rutina.type !== 'pesas') {
+      const roundsImportados = (rutina.rounds || []).map((round, indice) => ({
+        round_number: indice + 1,
+        duration_seconds: String(round.duration_seconds ?? '180'),
+        focus: round.focus || 'Libre',
+        intensity: String(round.intensity ?? '7'),
+        notes: round.notes || ''
+      }));
+
+      setRounds(
+        roundsImportados.length
+          ? roundsImportados
+          : [nuevoRound(1)]
+      );
+    }
+
+    if (rutina.type === 'resistencia') {
+      setProtocolo(rutina.protocolo || '');
+      setDescanso('60');
+    }
+
+    if (rutina.type === 'bolsa') {
+      setProtocolo(rutina.protocolo || '');
+    }
+
+    if (rutina.type === 'circuitos') {
+      setProtocolo(rutina.protocolo || '');
+      setDescanso(String(rutina.descanso ?? 60));
+      setVueltasCircuito(String(rutina.vueltas ?? rutina.rounds?.length ?? 3));
+    }
+
+    setMensaje({
+      tipo: 'success',
+      texto: `Planificación cargada: ${rutina.week_label || ''} ${rutina.session_label || ''}. Revisá los datos y registrá lo que realmente hiciste.`
     });
   };
 
@@ -426,6 +504,7 @@ export default function Entrenamiento() {
     setFamiliaCircuito('Mixto');
     setVueltasCircuito('3');
     setCompanero('');
+    setPlantillaRutina(null);
   };
 
   // ===================================================
@@ -572,7 +651,8 @@ export default function Entrenamiento() {
       companero:
         tipo === 'sparring'
           ? companero.trim() || null
-          : null
+          : null,
+      routine_template: plantillaRutina
     };
 
     if (
@@ -649,8 +729,7 @@ export default function Entrenamiento() {
       setGuardando(false);
     }
   };
-
-  // ===================================================
+    // ===================================================
   // ESTADÍSTICAS
   // ===================================================
 
@@ -1211,7 +1290,10 @@ export default function Entrenamiento() {
                   <button
                     key={rutina.id}
                     type="button"
-                    onClick={() => setTipo(rutina.id)}
+                    onClick={() => {
+                      setTipo(rutina.id);
+                      setPlantillaRutina(null);
+                    }}
                     className={`p-3 rounded-xl border text-[10px] font-black uppercase transition-all ${
                       tipo === rutina.id
                         ? 'bg-yellow-400 text-black border-yellow-400'
@@ -1223,6 +1305,33 @@ export default function Entrenamiento() {
                 ))}
               </div>
             </div>
+
+            {/* SELECTOR DE PLANIFICACIONES IMPORTADAS */}
+
+            <SelectorRutinaImportada
+              tipo={tipo}
+              onUseRoutine={aplicarRutinaImportada}
+            />
+
+            {plantillaRutina && (
+              <div className="rounded-xl border border-yellow-400/30 bg-yellow-400/5 p-3">
+                <p className="text-[10px] font-black uppercase text-yellow-400">
+                  Planificación aplicada
+                </p>
+                <p className="mt-1 text-xs text-zinc-300">
+                  {plantillaRutina.source_title || 'Planificación de entrenamiento'}
+                  {plantillaRutina.display_week
+                    ? ` · Semana ${plantillaRutina.display_week}`
+                    : ''}
+                  {plantillaRutina.session_label
+                    ? ` · ${plantillaRutina.session_label}`
+                    : ''}
+                </p>
+                <p className="mt-1 text-[10px] text-zinc-500">
+                  Los datos cargados son la referencia planificada. Podés modificarlos para registrar lo que realmente hiciste.
+                </p>
+              </div>
+            )}
 
             {/* DATOS GENERALES */}
 
@@ -1323,6 +1432,28 @@ export default function Entrenamiento() {
                       className={clasesInput}
                     />
 
+                    {(ejercicio.planned_instruction ||
+                      ejercicio.planned_group ||
+                      ejercicio.planned_rir) && (
+                      <div className="rounded-lg bg-black/40 border border-zinc-800 p-3 space-y-1">
+                        {ejercicio.planned_group && (
+                          <p className="text-[10px] text-yellow-400 font-bold">
+                            Grupo: {ejercicio.planned_group}
+                          </p>
+                        )}
+                        {ejercicio.planned_instruction && (
+                          <p className="text-xs text-zinc-300 whitespace-pre-line">
+                            {ejercicio.planned_instruction}
+                          </p>
+                        )}
+                        {ejercicio.planned_rir && (
+                          <p className="text-[10px] text-zinc-400">
+                            RIR planificado: {ejercicio.planned_rir}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
                     <div className="grid grid-cols-[0.6fr_1fr_1fr_auto] gap-2 text-[9px] text-zinc-500 uppercase font-bold">
                       <span>Serie</span>
                       <span>Reps</span>
@@ -1339,39 +1470,55 @@ export default function Entrenamiento() {
                           {indiceSerie + 1}
                         </span>
 
-                        <input
-                          type="number"
-                          min="1"
-                          step="1"
-                          required
-                          value={serie.reps}
-                          onChange={e =>
-                            actualizarSerie(
-                              indice,
-                              indiceSerie,
-                              'reps',
-                              e.target.value
-                            )
-                          }
-                          className="min-w-0 bg-black border border-zinc-700 rounded-lg px-2 py-2.5 text-white text-sm"
-                        />
+                        <div className="min-w-0">
+                          {serie.planned_reps !== undefined &&
+                            serie.planned_reps !== '' && (
+                              <p className="text-[9px] text-yellow-400 mb-1">
+                                Plan: {serie.planned_reps}
+                              </p>
+                            )}
+                          <input
+                            type="number"
+                            min="1"
+                            step="1"
+                            required
+                            value={serie.reps}
+                            onChange={e =>
+                              actualizarSerie(
+                                indice,
+                                indiceSerie,
+                                'reps',
+                                e.target.value
+                              )
+                            }
+                            className="w-full min-w-0 bg-black border border-zinc-700 rounded-lg px-2 py-2.5 text-white text-sm"
+                          />
+                        </div>
 
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.5"
-                          required
-                          value={serie.weight_kg}
-                          onChange={e =>
-                            actualizarSerie(
-                              indice,
-                              indiceSerie,
-                              'weight_kg',
-                              e.target.value
-                            )
-                          }
-                          className="min-w-0 bg-black border border-zinc-700 rounded-lg px-2 py-2.5 text-white text-sm"
-                        />
+                        <div className="min-w-0">
+                          {serie.planned_weight !== undefined &&
+                            serie.planned_weight !== '' && (
+                              <p className="text-[9px] text-yellow-400 mb-1">
+                                Plan: {serie.planned_weight}
+                              </p>
+                            )}
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.5"
+                            required
+                            value={serie.weight_kg}
+                            onChange={e =>
+                              actualizarSerie(
+                                indice,
+                                indiceSerie,
+                                'weight_kg',
+                                e.target.value
+                              )
+                            }
+                            className="w-full min-w-0 bg-black border border-zinc-700 rounded-lg px-2 py-2.5 text-white text-sm"
+                          />
+                        </div>
 
                         <button
                           type="button"
@@ -1399,8 +1546,7 @@ export default function Entrenamiento() {
                 ))}
               </div>
             )}
-
-            {/* RESISTENCIA */}
+                        {/* RESISTENCIA */}
 
             {tipo === 'resistencia' && (
               <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-4">
@@ -1785,6 +1931,7 @@ export default function Entrenamiento() {
                   .sort((a, b) => a.round_number - b.round_number);
 
                 const detalles = sesion.session_details || {};
+                const plantillaGuardada = detalles.routine_template || null;
 
                 return (
                   <article
@@ -1807,6 +1954,23 @@ export default function Entrenamiento() {
                         {sesion.intensity}/10
                       </span>
                     </div>
+
+                    {plantillaGuardada && (
+                      <div className="rounded-lg border border-yellow-400/20 bg-yellow-400/5 p-3">
+                        <p className="text-[9px] font-black uppercase text-yellow-400">
+                          Planificación utilizada
+                        </p>
+                        <p className="mt-1 text-xs text-zinc-300">
+                          {plantillaGuardada.source_title || 'Planificación de entrenamiento'}
+                          {plantillaGuardada.display_week
+                            ? ` · Semana ${plantillaGuardada.display_week}`
+                            : ''}
+                          {plantillaGuardada.session_label
+                            ? ` · ${plantillaGuardada.session_label}`
+                            : ''}
+                        </p>
+                      </div>
+                    )}
 
                     <div className="flex flex-wrap gap-3 text-[11px] text-zinc-400">
                       {sesion.duration_minutes !== null &&
@@ -1875,7 +2039,7 @@ export default function Entrenamiento() {
                               </span>
 
                               {round.notes && (
-                                <p className="text-zinc-500 mt-1">
+                                <p className="text-zinc-500 mt-1 whitespace-pre-line">
                                   {round.notes}
                                 </p>
                               )}
@@ -1948,4 +2112,4 @@ export default function Entrenamiento() {
       )}
     </div>
   );
-}
+                            }
